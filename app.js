@@ -60,11 +60,11 @@ function pasangCombo(id, ambil, pilih) {
       box.hidden = false;
     } catch (e) { box.innerHTML = '<span class="combo-kosong">Data belum tersedia. Silakan ketik manual.</span>'; box.hidden = false; }
   };
-  el.addEventListener('focus', render); el.addEventListener('input', () => { el.dataset.kode = ''; el.dataset.provinsiId = ''; render(); });
+  el.addEventListener('focus', render); el.addEventListener('input', () => { el.dataset.kode = ''; el.dataset.provinsiId = ''; el.dataset.indukId = ''; render(); });
   box.addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
     const x = hasil[+b.dataset.i], v = x.label || x.name || x;
-    el.value = v; box.hidden = true; el.dataset.kode = x.code || x.id || ''; el.dataset.provinsiId = x.provinsi_id || '';
+    el.value = v; box.hidden = true; el.dataset.kode = x.code || x.id || ''; el.dataset.provinsiId = x.provinsi_id || ''; el.dataset.indukId = x.rayon_id || '';
     if (pilih) pilih(x);
   });
   document.addEventListener('click', e => { if (!el.parentElement.contains(e.target)) box.hidden = true; });
@@ -85,8 +85,8 @@ function pasangWilayah() {
   });
   pasangCombo('dusun', () => ambilWilayah('wilayah_dusun','desa_id',desa?.id));
   let rayon = null;
-  pasangCombo('rayon', () => ambilWilayah('rayon_iksass'), x => { rayon=x; $('sub_rayon').value=''; $('sub_rayon').dataset.kode=''; });
-  $('rayon').addEventListener('input', () => { rayon=null; $('sub_rayon').value=''; $('sub_rayon').dataset.kode=''; });
+  pasangCombo('rayon', () => ambilWilayah('rayon_iksass'), x => { rayon=x; $('sub_rayon').value=''; $('sub_rayon').dataset.kode=''; $('sub_rayon').dataset.indukId=''; });
+  $('rayon').addEventListener('input', () => { rayon=null; $('sub_rayon').value=''; $('sub_rayon').dataset.kode=''; $('sub_rayon').dataset.indukId=''; });
   pasangCombo('sub_rayon', () => ambilWilayah('sub_rayon_iksass','rayon_id',rayon?.id));
 }
 function tambahAsrama(nama = '') {
@@ -214,6 +214,8 @@ function daftar() {
     if(subErr) throw subErr;
     const subRayonId=subData?.[0]?.id;
     if(!subRayonId) throw new Error('Sub Rayon IKSASS gagal disimpan');
+    const indukSubTerpilih=$('sub_rayon').dataset.indukId;
+    if($('sub_rayon').dataset.kode && indukSubTerpilih !== rayonId) throw new Error('Sub Rayon yang dipilih bukan bagian dari Rayon tersebut. Silakan pilih ulang.');
     d.rayon_iksass_id=rayonId; d.sub_rayon_iksass_id=subRayonId;
     d.rayon=rayonData[0].nama; d.sub_rayon=subData[0].nama;
     if(d.domisili_dusun) {
