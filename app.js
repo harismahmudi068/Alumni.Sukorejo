@@ -151,15 +151,62 @@ async function siapkanFoto(file) {
 function pilihanTahun(id, label) {
   const sekarang = new Date().getFullYear();
   const tahun = Array.from({length: sekarang - 1899}, (_,i) => sekarang - i);
-  return `<label>${label}<div class="year-picker"><input id="${id}" name="${id}" inputmode="numeric" maxlength="4" placeholder="Pilih tahun" required><div class="year-grid" id="${id}_grid" hidden>${tahun.map(y=>`<button type="button" data-year="${y}">${y}</button>`).join('')}</div></div></label>`;
+  return `<label>${label}<div class="year-picker">
+    <input id="${id}" name="${id}" type="text" placeholder="Pilih tahun" readonly required aria-haspopup="dialog">
+    <div class="year-popup" id="${id}_popup" hidden role="dialog" aria-label="Pilih ${label}">
+      <div class="year-grid" id="${id}_grid">${tahun.map(y=>`<button type="button" data-year="${y}">${y}</button>`).join('')}</div>
+    </div>
+  </div></label>`;
 }
 function pasangTahun(id) {
-  const el=$(id), grid=$(id+'_grid');
-  el.addEventListener('focus',()=>grid.hidden=false);
-  el.addEventListener('input',()=>{ const v=el.value.replace(/\D/g,'').slice(0,4); el.value=v; [...grid.children].forEach(b=>b.hidden=!b.dataset.year.includes(v)); grid.hidden=false; });
-  grid.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;el.value=b.dataset.year;grid.hidden=true;});
-  document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))grid.hidden=true;});
+  const el=$(id), popup=$(id+'_popup'), grid=$(id+'_grid');
+  const tutup=()=>{popup.hidden=true;};
+  el.addEventListener('click',()=>{popup.hidden=!popup.hidden;});
+  grid.addEventListener('click',e=>{
+    const b=e.target.closest('[data-year]'); if(!b)return;
+    el.value=b.dataset.year; el.dispatchEvent(new Event('change',{bubbles:true})); tutup();
+  });
+  document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))tutup();});
 }
+function kalenderTanggal(id, label) {
+  return `<label>${label}<div class="date-picker">
+    <input id="${id}" name="${id}" type="text" placeholder="Pilih tanggal" readonly required aria-haspopup="dialog">
+    <div class="date-popup" id="${id}_popup" hidden role="dialog" aria-label="Pilih ${label}">
+      <div class="date-controls">
+        <select id="${id}_bulan" aria-label="Pilih bulan">${Array.from({length:12},(_,i)=>`<option value="${i}">${new Intl.DateTimeFormat('id-ID',{month:'long'}).format(new Date(2020,i,1))}</option>`).join('')}</select>
+        <select id="${id}_tahun" aria-label="Pilih tahun">${Array.from({length:new Date().getFullYear()-1899},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}">${y}</option>`).join('')}</select>
+      </div>
+      <div class="date-week">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<span>${x}</span>`).join('')}</div>
+      <div class="date-days" id="${id}_hari"></div>
+    </div>
+  </div></label>`;
+}
+function pasangKalenderTanggal(id) {
+  const el=$(id), popup=$(id+'_popup'), bulan=$(id+'_bulan'), tahun=$(id+'_tahun'), hari=$(id+'_hari');
+  const sekarang=new Date(); sekarang.setHours(0,0,0,0);
+  const render=()=>{
+    const y=+tahun.value,m=+bulan.value,awal=new Date(y,m,1).getDay(),jumlah=new Date(y,m+1,0).getDate();
+    hari.innerHTML=Array.from({length:awal},()=>'<span class="date-empty"></span>').join('')+
+      Array.from({length:jumlah},(_,i)=>{
+        const d=i+1, tgl=new Date(y,m,d), iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const dipilih=el.value===iso, disabled=tgl>sekarang;
+        return `<button type="button" data-date="${iso}" ${disabled?'disabled':''} class="${dipilih?'terpilih':''}">${d}</button>`;
+      }).join('');
+  };
+  const buka=()=>{
+    const nilai=/^\\d{4}-\\d{2}-\\d{2}$/.test(el.value)?el.value:null;
+    const d=nilai?new Date(nilai+'T00:00:00'):sekarang;
+    bulan.value=String(d.getMonth()); tahun.value=String(d.getFullYear()); render(); popup.hidden=false;
+  };
+  el.addEventListener('click',()=>popup.hidden?buka():(popup.hidden=true));
+  bulan.addEventListener('change',render); tahun.addEventListener('change',render);
+  hari.addEventListener('click',e=>{
+    const b=e.target.closest('[data-date]'); if(!b||b.disabled)return;
+    el.value=b.dataset.date; el.dispatchEvent(new Event('change',{bubbles:true})); popup.hidden=true;
+  });
+  document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))popup.hidden=true;});
+}
+
 function daftar() {
   tampil('Daftar Alumni', 'Lengkapi data diri Anda',
     `<form class="kartu">
@@ -169,7 +216,7 @@ function daftar() {
      <h2>Data diri</h2>
      ${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
      ${combo('tempat_lahir', 'Tempat lahir (Kabupaten/Kota)')}
-     ${input('tanggal_lahir', 'Tanggal lahir', 'type="date"')}
+     ${kalenderTanggal('tanggal_lahir', 'Tanggal lahir')}
      <h2>Domisili saat ini</h2>
      <div class="wilayah-kartu">
        <div class="wilayah-item">${combo('kabupaten','Kabupaten / Kota')}</div>
@@ -186,7 +233,7 @@ function daftar() {
      <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, domisili, dan riwayat mondok dapat dilihat orang yang mencari nama saya.</span></label>
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
   tambahAsrama(); $('tambah-asrama').onclick = () => tambahAsrama();
-  pasangWilayah(); pasangTahun('tahun_mondok'); pasangTahun('tahun_berhenti');
+  pasangWilayah(); pasangKalenderTanggal('tanggal_lahir'); pasangTahun('tahun_mondok'); pasangTahun('tahun_berhenti');
   kirimForm(async () => {
     const d = Object.fromEntries(new FormData(app.querySelector('form')));
     for (const k in d) if (typeof d[k] === 'string') d[k] = d[k].trim();
