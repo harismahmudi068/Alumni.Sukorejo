@@ -218,10 +218,10 @@ async function admin() {
      <div class="geser"><table><thead><tr>${['Foto', 'Nama', 'Tempat, tgl lahir', 'Domisili', 'Mondok', 'WhatsApp', 'Asrama', 'Rayon', 'Sub rayon'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
   const saring = () => {
     const q = $('q').value.toLowerCase();
-    $('isi').innerHTML = semua.filter((a) => a.nama.toLowerCase().includes(q) && (! $('fr').value || a.rayon.toLowerCase().includes($('fr').value.toLowerCase())) && (! $('ft').value || String(a.tahun_mondok).includes($('ft').value)))
+    $('isi').innerHTML = semua.filter((a) => a.nama.toLowerCase().includes(q) && (! $('fr').value || (a.rayon || '').toLowerCase().includes($('fr').value.toLowerCase())) && (! $('ft').value || String(a.tahun_mondok).includes($('ft').value)))
       .map((a) => `<tr><td><a href="${fotoUrl(a.foto_path)}" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"></a></td><td><b>${esc(a.nama)}</b></td><td>${esc(a.tempat_lahir)}, ${esc(a.tanggal_lahir)}</td><td>${esc(a.alamat)}</td><td>${a.tahun_mondok}–${a.tahun_berhenti}</td><td><a href="https://wa.me/62${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(a.whatsapp)}</a> <button type="button" class="salin" data-nomor="${esc(a.whatsapp)}" title="Salin nomor">⧉</button></td><td>${esc((a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama)}</td><td>${esc(a.rayon)}</td><td>${esc(a.sub_rayon)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>';
   };
-  $('q').oninput = $('fr').onchange = $('ft').onchange = saring;
+  $('q').oninput = $('fr').oninput = $('ft').oninput = saring;
   saring();
   $('isi').addEventListener('click',e=>{const b=e.target.closest('[data-nomor]');if(b)salinNomor(b.dataset.nomor,b);});
   pasangKeluar();
