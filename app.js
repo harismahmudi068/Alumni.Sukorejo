@@ -104,7 +104,7 @@ async function admin() {
     return kirimForm(async () => {
       // Supabase butuh email, jadi username dilengkapi otomatis
       const u = $('user').value.trim().toLowerCase();
-      const { error } = await db.auth.signInWithPassword({ email: u.includes('@') ? u : u + '@email.com', password: $('sandi').value });
+      const { error } = await db.auth.signInWithPassword({ email: u.includes('@') ? u : `${u}@alumni.invalid`, password: $('sandi').value });
       if (error) throw new Error('username atau kata sandi salah');
       await admin();
     });
