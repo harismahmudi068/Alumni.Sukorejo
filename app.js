@@ -28,6 +28,80 @@ function kirimForm(aksi) {
   };
 }
 
+
+// Data wilayah administratif Indonesia (data statis bertingkat dari Valtera).
+const WILAYAH_API = 'https://cdn.jsdelivr.net/gh/danikz/valtera-indonesia-regions@latest/dist/api';
+const cacheWilayah = new Map();
+async function wilayah(path) {
+  if (!cacheWilayah.has(path)) cacheWilayah.set(path, fetch(WILAYAH_API + '/' + path).then(r => {
+    if (!r.ok) throw new Error('Data wilayah belum dapat dimuat'); return r.json();
+  }));
+  return cacheWilayah.get(path);
+}
+let daftarKabupaten = [];
+async function semuaKabupaten() {
+  if (daftarKabupaten.length) return daftarKabupaten;
+  const prov = await wilayah('provinces.json');
+  const bagian = await Promise.all(prov.map(p => wilayah('regencies/' + p.code + '.json').catch(() => [])));
+  daftarKabupaten = bagian.flat().map(x => ({...x, label:x.name}));
+  return daftarKabupaten;
+}
+function combo(id, label, placeholder = 'Ketik untuk mencari...') {
+  return `<label>${label}<div class="combo"><input id="${id}" name="${id}" autocomplete="off" placeholder="${placeholder}" required><div class="combo-list" id="${id}_opsi" hidden></div></div></label>`;
+}
+function pasangCombo(id, ambil, pilih) {
+  const el = $(id), box = $(id + '_opsi');
+  if (!el || !box) return;
+  let hasil = [];
+  const render = async () => {
+    const q = el.value.trim().toLocaleLowerCase('id');
+    try {
+      const items = await ambil();
+      hasil = items.filter(x => (x.label || x.name || x).toLocaleLowerCase('id').includes(q)).slice(0, 40);
+      box.innerHTML = hasil.map((x,i) => `<button type="button" data-i="${i}">${esc(x.label || x.name || x)}</button>`).join('') || '<span class="combo-kosong">Tidak ditemukan. Anda tetap bisa mengetik.</span>';
+      box.hidden = false;
+    } catch (e) { box.innerHTML = '<span class="combo-kosong">Data belum tersedia. Silakan ketik manual.</span>'; box.hidden = false; }
+  };
+  el.addEventListener('focus', render); el.addEventListener('input', render);
+  box.addEventListener('click', e => {
+    const b = e.target.closest('button[data-i]'); if (!b) return;
+    const x = hasil[+b.dataset.i], v = x.label || x.name || x;
+    el.value = v; box.hidden = true; el.dataset.kode = x.code || '';
+    if (pilih) pilih(x);
+  });
+  document.addEventListener('click', e => { if (!el.parentElement.contains(e.target)) box.hidden = true; });
+}
+function pasangWilayah() {
+  pasangCombo('tempat_lahir', async () => (await semuaKabupaten()).map(x => ({...x,label:x.name})));
+  let kab = null, kec = null;
+  pasangCombo('kabupaten', async () => semuaKabupaten(), x => {
+    kab = x; kec = null; $('kecamatan').value = ''; $('desa').value = '';
+  });
+  pasangCombo('kecamatan', async () => {
+    if (!kab) return [];
+    return (await wilayah('districts/' + kab.code + '.json')).map(x => ({...x,label:x.name}));
+  }, x => { kec = x; $('desa').value = ''; });
+  pasangCombo('desa', async () => {
+    if (!kec) return [];
+    return (await wilayah('villages/' + kec.code + '.json')).map(x => ({...x,label:x.name}));
+  });
+  pasangCombo('dusun', async () => []);
+}
+function tambahAsrama(nama = '') {
+  const wrap = $('daftar-asrama'); if (!wrap) return;
+  const id = crypto.randomUUID();
+  const el = document.createElement('div'); el.className = 'asrama-row'; el.dataset.id = id;
+  el.innerHTML = `<label>Nama asrama<input class="nama-asrama" maxlength="100" required value="${esc(nama)}" placeholder="Contoh: B10"></label><button type="button" class="hapus-asrama" aria-label="Hapus riwayat">×</button>`;
+  el.querySelector('.hapus-asrama').onclick = () => { if (wrap.children.length > 1) el.remove(); };
+  wrap.append(el);
+}
+function salinNomor(no, tombol) {
+  const hasil = nomor(String(no || '')).replace(/^0/, '');
+  navigator.clipboard.writeText(hasil).then(() => {
+    const lama = tombol.textContent; tombol.textContent = 'Tersalin'; setTimeout(() => tombol.textContent = lama, 1200);
+  }).catch(() => alert('Tidak dapat menyalin nomor.'));
+}
+
 function beranda() {
   tampil('Alumni Sukorejo', 'Pendataan alumni dan anggota IKSASS',
     `<section class="kartu"><p>Sambung silaturahmi antar alumni. Daftarkan diri Anda atau cari data dengan nama lengkap.</p>
@@ -55,8 +129,10 @@ function cari() {
     if (data.status !== 'ok') return;
     const a = data.data;
     $('hasil').innerHTML = `<section class="kartu"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><h2>${esc(a.nama)}</h2>` +
-      baris([['Domisili', a.alamat], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
-        ['Riwayat asrama', a.asrama], ['Rayon IKSASS', a.rayon], ['Sub rayon IKSASS', a.sub_rayon]]) + '</section>';
+      baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', a.tanggal_lahir], ['Domisili', a.alamat], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
+        ['Rayon IKSASS', a.rayon], ['Sub rayon IKSASS', a.sub_rayon]]) + `<p><button class="btn garis" id="detail-alumni">Detail</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p><div id="detail-lengkap" hidden>${baris([['WhatsApp',a.whatsapp],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama]])}</div></section>`;
+    $('detail-alumni').onclick = () => { const d=$('detail-lengkap'); d.hidden=!d.hidden; $('detail-alumni').textContent=d.hidden?'Detail':'Tutup detail'; };
+    $('salin-cari').onclick = e => salinNomor(a.whatsapp,e.currentTarget);
   });
 }
 
@@ -73,18 +149,29 @@ function daftar() {
   const tahun = 'type="number" min="1900" max="2100"';
   tampil('Daftar Alumni', 'Lengkapi data diri Anda',
     `<form class="kartu"><h2>Foto 4×6</h2><label>Bebas formal atau informal<input id="foto" type="file" accept="image/*" required></label>
-     <h2>Data diri</h2>${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}${input('tempat_lahir', 'Tempat lahir', 'maxlength="80"')}
-     ${input('tanggal_lahir', 'Tanggal lahir', 'type="date"')}${input('alamat', 'Alamat / domisili saat ini', 'maxlength="300"')}${input('whatsapp', 'Nomor WhatsApp', 'type="tel"')}
+     <h2>Data diri</h2>${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
+     ${combo('tempat_lahir', 'Tempat lahir (Kabupaten/Kota)')}
+     ${input('tanggal_lahir', 'Tanggal lahir', 'type="date"')}
+     <h2>Domisili saat ini</h2><div class="wilayah-kartu"><h3>A. Kabupaten / Kota</h3>${combo('kabupaten','Kabupaten / Kota')}<h3>B. Kecamatan</h3>${combo('kecamatan','Kecamatan')}<h3>C. Desa / Kelurahan</h3>${combo('desa','Desa / Kelurahan')}<h3>D. Dusun</h3>${combo('dusun','Dusun (bisa diketik manual)')}</div>
+     ${input('whatsapp', 'Nomor WhatsApp', 'type="tel" placeholder="08xxx / 62xxx / +62xxx"')}
      <h2>Riwayat mondok dan IKSASS</h2>${input('tahun_mondok', 'Tahun mondok', tahun)}${input('tahun_berhenti', 'Tahun berhenti', tahun)}
-     ${input('asrama', 'Riwayat asrama', 'maxlength="300"')}${input('rayon', 'Rayon IKSASS', 'maxlength="100"')}${input('sub_rayon', 'Sub rayon IKSASS', 'maxlength="100"')}
+     <div class="judul-tambah"><h2>Riwayat asrama</h2><button type="button" id="tambah-asrama" class="btn garis">＋ Tambah</button></div><div id="daftar-asrama"></div>
+     ${input('rayon', 'Rayon IKSASS', 'maxlength="100"')}${input('sub_rayon', 'Sub rayon IKSASS', 'maxlength="100"')}
      <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, domisili, dan riwayat mondok dapat dilihat orang yang mencari nama saya.</span></label>
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
+  tambahAsrama(); $('tambah-asrama').onclick = () => tambahAsrama();
+  pasangWilayah();
   kirimForm(async () => {
     const d = Object.fromEntries(new FormData(app.querySelector('form')));
     for (const k in d) d[k] = d[k].trim();
     d.whatsapp = nomor(d.whatsapp);
     if (!/^0\d{8,14}$/.test(d.whatsapp)) throw new Error('nomor WhatsApp tidak valid');
     if (+d.tahun_berhenti < +d.tahun_mondok) throw new Error('tahun berhenti lebih awal dari tahun mondok');
+    d.alamat = [d.dusun,d.desa,d.kecamatan,d.kabupaten].filter(Boolean).join(', ');
+    for (const k of ['kabupaten','kecamatan','desa','dusun']) delete d[k];
+    d.riwayat_asrama = [...app.querySelectorAll('.nama-asrama')].map(x => ({id:crypto.randomUUID(),nama:x.value.trim()})).filter(x => x.nama);
+    if (!d.riwayat_asrama.length) throw new Error('isi minimal satu riwayat asrama');
+    d.asrama = d.riwayat_asrama.map(x => x.nama).join(', ');
     d.foto_path = crypto.randomUUID() + '.jpg';
     const up = await db.storage.from('foto').upload(d.foto_path, await siapkanFoto($('foto').files[0]), { contentType: 'image/jpeg' });
     if (up.error) throw up.error;
@@ -127,16 +214,16 @@ async function admin() {
   const opsi = (k) => [...new Set(semua.map((a) => a[k]))].sort().map((v) => `<option>${esc(v)}</option>`).join('');
   tampil('Data Alumni', `Total ${semua.length} alumni`,
     `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni">
-     <select id="fr" aria-label="Rayon"><option value="">Semua rayon</option>${opsi('rayon')}</select>
-     <select id="ft" aria-label="Tahun mondok"><option value="">Semua tahun mondok</option>${opsi('tahun_mondok')}</select></div>
+     <input id="fr" aria-label="Rayon" placeholder="Filter rayon"><input id="ft" aria-label="Tahun mondok" placeholder="Filter tahun mondok"></div>
      <div class="geser"><table><thead><tr>${['Foto', 'Nama', 'Tempat, tgl lahir', 'Domisili', 'Mondok', 'WhatsApp', 'Asrama', 'Rayon', 'Sub rayon'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
   const saring = () => {
     const q = $('q').value.toLowerCase();
-    $('isi').innerHTML = semua.filter((a) => a.nama.toLowerCase().includes(q) && (!$('fr').value || a.rayon === $('fr').value) && (!$('ft').value || String(a.tahun_mondok) === $('ft').value))
-      .map((a) => `<tr><td><a href="${fotoUrl(a.foto_path)}" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"></a></td><td><b>${esc(a.nama)}</b></td><td>${esc(a.tempat_lahir)}, ${esc(a.tanggal_lahir)}</td><td>${esc(a.alamat)}</td><td>${a.tahun_mondok}–${a.tahun_berhenti}</td><td><a href="https://wa.me/62${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(a.whatsapp)}</a></td><td>${esc(a.asrama)}</td><td>${esc(a.rayon)}</td><td>${esc(a.sub_rayon)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>';
+    $('isi').innerHTML = semua.filter((a) => a.nama.toLowerCase().includes(q) && (! $('fr').value || a.rayon.toLowerCase().includes($('fr').value.toLowerCase())) && (! $('ft').value || String(a.tahun_mondok).includes($('ft').value)))
+      .map((a) => `<tr><td><a href="${fotoUrl(a.foto_path)}" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"></a></td><td><b>${esc(a.nama)}</b></td><td>${esc(a.tempat_lahir)}, ${esc(a.tanggal_lahir)}</td><td>${esc(a.alamat)}</td><td>${a.tahun_mondok}–${a.tahun_berhenti}</td><td><a href="https://wa.me/62${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(a.whatsapp)}</a> <button type="button" class="salin" data-nomor="${esc(a.whatsapp)}" title="Salin nomor">⧉</button></td><td>${esc((a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama)}</td><td>${esc(a.rayon)}</td><td>${esc(a.sub_rayon)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>';
   };
   $('q').oninput = $('fr').onchange = $('ft').onchange = saring;
   saring();
+  $('isi').addEventListener('click',e=>{const b=e.target.closest('[data-nomor]');if(b)salinNomor(b.dataset.nomor,b);});
   pasangKeluar();
 }
 
