@@ -27,3 +27,20 @@ dt{color:var(--redup)}dd{margin:0;text-align:right;font-weight:600}
 table{width:100%;min-width:960px;border-collapse:collapse;font-size:13px}
 th,td{text-align:left;padding:12px 8px;border-bottom:1px solid #e4e9e6}
 td img{width:44px;height:66px;object-fit:cover;border-radius:8px;display:block}
+
+.combo{position:relative}
+.combo input{width:100%}
+.combo-list{position:absolute;z-index:30;top:calc(100% + 5px);left:0;right:0;max-height:230px;overflow:auto;background:#fff;border:1px solid #cbd8d0;border-radius:13px;box-shadow:0 12px 28px rgba(10,54,38,.16);padding:5px}
+.combo-list[hidden]{display:none}
+.combo-list button{display:block;width:100%;padding:11px 12px;border:0;border-radius:8px;background:#fff;text-align:left;font:inherit;cursor:pointer}
+.combo-list button:hover{background:#eaf3ed;color:var(--hijau)}
+.combo-kosong{display:block;padding:10px;color:var(--redup);font-size:12px}
+.wilayah-kartu{padding:14px;border:1px solid #e0e8e3;border-radius:15px;background:#f8faf9;display:flex;flex-direction:column;gap:10px}
+.wilayah-kartu h3{font-size:13px;margin:5px 0 0;color:var(--hijau)}
+.judul-tambah{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.judul-tambah .btn{min-height:38px;padding:0 12px;font-size:12px}
+#daftar-asrama{display:flex;flex-direction:column;gap:9px}
+.asrama-row{display:flex;align-items:end;gap:8px}
+.asrama-row label{flex:1}
+.hapus-asrama{height:48px;width:48px;border:1px solid #e6c8c8;border-radius:12px;background:#fff4f4;color:#a32e2e;font-size:24px;cursor:pointer}
+.salin{border:1px solid #cbd8d0;border-radius:8px;background:#f5faf6;padding:5px 9px;color:var(--hijau);cursor:pointer}
