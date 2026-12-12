@@ -193,6 +193,19 @@ function daftar() {
     d.whatsapp = nomor(d.whatsapp);
     if (!/^0\d{8,14}$/.test(d.whatsapp)) throw new Error('nomor WhatsApp tidak valid');
     if (+d.tahun_berhenti < +d.tahun_mondok) throw new Error('tahun berhenti lebih awal dari tahun mondok');
+    d.tempat_lahir_id = $('tempat_lahir').dataset.kode || null;
+    d.domisili_provinsi_id = $('kabupaten').dataset.provinsiId || null;
+    d.domisili_kabupaten_id = $('kabupaten').dataset.kode || null;
+    d.domisili_kecamatan_id = $('kecamatan').dataset.kode || null;
+    d.domisili_desa_id = $('desa').dataset.kode || null;
+    if (!d.domisili_kabupaten_id || !d.domisili_kecamatan_id || !d.domisili_desa_id) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
+    d.domisili_dusun_id = null;
+    d.domisili_dusun = $('dusun').value.trim() || null;
+    d.alamat = [d.domisili_dusun,d.desa,d.kecamatan,d.kabupaten].filter(Boolean).join(', ');
+    for (const k of ['kabupaten','kecamatan','desa','dusun','foto']) delete d[k];
+    d.riwayat_asrama = [...app.querySelectorAll('.nama-asrama')].map(x => ({id:crypto.randomUUID(),nama:x.value.trim()})).filter(x => x.nama);
+    if (!d.riwayat_asrama.length) throw new Error('isi minimal satu riwayat asrama');
+    d.asrama = d.riwayat_asrama.map(x => x.nama).join(', ');
     const {data:rayonData,error:rayonErr}=await db.rpc('simpan_rayon_iksass',{p_nama:$('rayon').value});
     if(rayonErr) throw rayonErr;
     const rayonId=rayonData?.[0]?.id;
@@ -202,26 +215,14 @@ function daftar() {
     const subRayonId=subData?.[0]?.id;
     if(!subRayonId) throw new Error('Sub Rayon IKSASS gagal disimpan');
     d.rayon_iksass_id=rayonId; d.sub_rayon_iksass_id=subRayonId;
-    d.rayon=rayonData[0].nama; d.sub_rayon=subData?.[0]?.nama || $('sub_rayon').value;
-    d.tempat_lahir_id = $('tempat_lahir').dataset.kode || null;
-    d.domisili_provinsi_id = $('kabupaten').dataset.provinsiId || null;
-    d.domisili_kabupaten_id = $('kabupaten').dataset.kode || null;
-    d.domisili_kecamatan_id = $('kecamatan').dataset.kode || null;
-    d.domisili_desa_id = $('desa').dataset.kode || null;
-    if (!d.domisili_kabupaten_id || !d.domisili_kecamatan_id || !d.domisili_desa_id) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
-    d.domisili_dusun_id = null;
-    d.domisili_dusun = $('dusun').value.trim() || null;
+    d.rayon=rayonData[0].nama; d.sub_rayon=subData[0].nama;
     if(d.domisili_dusun) {
       const {data:dusunData,error:dusunErr}=await db.rpc('simpan_dusun',{p_desa_id:d.domisili_desa_id,p_nama:d.domisili_dusun});
       if(dusunErr) throw dusunErr;
       d.domisili_dusun_id=dusunData?.[0]?.id || null;
       d.domisili_dusun=dusunData?.[0]?.nama || d.domisili_dusun;
+      d.alamat = [d.domisili_dusun,d.alamat.split(', ').slice(1).join(', ')].filter(Boolean).join(', ');
     }
-    d.alamat = [d.dusun,d.desa,d.kecamatan,d.kabupaten].filter(Boolean).join(', ');
-    for (const k of ['kabupaten','kecamatan','desa','dusun','foto']) delete d[k];
-    d.riwayat_asrama = [...app.querySelectorAll('.nama-asrama')].map(x => ({id:crypto.randomUUID(),nama:x.value.trim()})).filter(x => x.nama);
-    if (!d.riwayat_asrama.length) throw new Error('isi minimal satu riwayat asrama');
-    d.asrama = d.riwayat_asrama.map(x => x.nama).join(', ');
     d.foto_path = null;
     const file=$('foto').files?.[0];
     if(file) {
