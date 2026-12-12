@@ -137,44 +137,90 @@ async function siapkanFoto(file) {
   return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
 }
 
+function pilihanTahun(id, label) {
+  const sekarang = new Date().getFullYear();
+  const tahun = Array.from({length: sekarang - 1899}, (_,i) => sekarang - i);
+  return `<label>${label}<div class="year-picker"><input id="${id}" name="${id}" inputmode="numeric" maxlength="4" placeholder="Pilih tahun" required><div class="year-grid" id="${id}_grid" hidden>${tahun.map(y=>`<button type="button" data-year="${y}">${y}</button>`).join('')}</div></div></label>`;
+}
+function pasangTahun(id) {
+  const el=$(id), grid=$(id+'_grid');
+  el.addEventListener('focus',()=>grid.hidden=false);
+  el.addEventListener('input',()=>{ const v=el.value.replace(/\\D/g,'').slice(0,4); el.value=v; [...grid.children].forEach(b=>b.hidden=!b.dataset.year.includes(v)); grid.hidden=false; });
+  grid.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;el.value=b.dataset.year;grid.hidden=true;});
+  document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))grid.hidden=true;});
+}
 function daftar() {
-  const tahun = 'type="number" min="1900" max="2100"';
   tampil('Daftar Alumni', 'Lengkapi data diri Anda',
-    `<form class="kartu"><h2>Foto 4×6</h2><label>Bebas formal atau informal<input id="foto" type="file" accept="image/*" required></label>
-     <h2>Data diri</h2>${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
+    `<form class="kartu">
+     <h2>Rayon IKSASS</h2>
+     ${combo('rayon','Rayon IKSASS')}
+     ${combo('sub_rayon','Sub Rayon IKSASS')}
+     <h2>Data diri</h2>
+     ${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
      ${combo('tempat_lahir', 'Tempat lahir (Kabupaten/Kota)')}
      ${input('tanggal_lahir', 'Tanggal lahir', 'type="date"')}
-     <h2>Domisili saat ini</h2><p class="pesan">Isi dari pilihan D ke A agar daftar wilayah tersaring sesuai tingkat administrasi.</p><div class="wilayah-kartu"><div class="wilayah-item"><h3>A. Dusun</h3>${combo('dusun','Dusun (bisa diketik manual)')}</div><div class="wilayah-item"><h3>B. Desa / Kelurahan</h3>${combo('desa','Desa / Kelurahan')}</div><div class="wilayah-item"><h3>C. Kecamatan</h3>${combo('kecamatan','Kecamatan')}</div><div class="wilayah-item"><h3>D. Kabupaten / Kota</h3>${combo('kabupaten','Kabupaten / Kota')}</div></div>
+     <h2>Domisili saat ini</h2>
+     <div class="wilayah-kartu">
+       <div class="wilayah-item">${combo('kabupaten','Kabupaten / Kota')}</div>
+       <div class="wilayah-item">${combo('kecamatan','Kecamatan')}</div>
+       <div class="wilayah-item">${combo('desa','Desa / Kelurahan')}</div>
+       <div class="wilayah-item">${combo('dusun','Dusun (boleh ketik jika belum ada)')}</div>
+     </div>
      ${input('whatsapp', 'Nomor WhatsApp', 'type="tel" placeholder="08xxx / 62xxx / +62xxx"')}
-     <h2>Riwayat mondok dan IKSASS</h2>${input('tahun_mondok', 'Tahun mondok', tahun)}${input('tahun_berhenti', 'Tahun berhenti', tahun)}
+     <h2>Riwayat mondok</h2>
+     ${pilihanTahun('tahun_mondok','Tahun mondok')}
+     ${pilihanTahun('tahun_berhenti','Tahun berhenti')}
      <div class="judul-tambah"><h2>Riwayat asrama</h2><button type="button" id="tambah-asrama" class="btn garis">＋ Tambah</button></div><div id="daftar-asrama"></div>
-     ${input('rayon', 'Rayon IKSASS', 'maxlength="100"')}${input('sub_rayon', 'Sub rayon IKSASS', 'maxlength="100"')}
+     <h2>Foto (opsional)</h2><label>Foto akan otomatis diperkecil sebelum disimpan<input id="foto" type="file" accept="image/*"></label>
      <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, domisili, dan riwayat mondok dapat dilihat orang yang mencari nama saya.</span></label>
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
   tambahAsrama(); $('tambah-asrama').onclick = () => tambahAsrama();
-  pasangWilayah();
+  pasangWilayah(); pasangTahun('tahun_mondok'); pasangTahun('tahun_berhenti');
   kirimForm(async () => {
     const d = Object.fromEntries(new FormData(app.querySelector('form')));
     for (const k in d) d[k] = d[k].trim();
     d.whatsapp = nomor(d.whatsapp);
     if (!/^0\d{8,14}$/.test(d.whatsapp)) throw new Error('nomor WhatsApp tidak valid');
     if (+d.tahun_berhenti < +d.tahun_mondok) throw new Error('tahun berhenti lebih awal dari tahun mondok');
+    const {data:rayonData,error:rayonErr}=await db.rpc('simpan_rayon_iksass',{p_nama:$('rayon').value});
+    if(rayonErr) throw rayonErr;
+    const rayonId=rayonData?.[0]?.id;
+    if(!rayonId) throw new Error('Rayon IKSASS gagal disimpan');
+    const {data:subData,error:subErr}=await db.rpc('simpan_sub_rayon_iksass',{p_rayon_id:rayonId,p_nama:$('sub_rayon').value});
+    if(subErr) throw subErr;
+    const subRayonId=subData?.[0]?.id;
+    if(!subRayonId) throw new Error('Sub Rayon IKSASS gagal disimpan');
+    d.rayon_iksass_id=rayonId; d.sub_rayon_iksass_id=subRayonId;
+    d.rayon=$('rayon').value; d.sub_rayon=$('sub_rayon').value;
     d.tempat_lahir_id = $('tempat_lahir').dataset.kode || null;
     d.domisili_provinsi_id = $('kabupaten').dataset.provinsiId || null;
     d.domisili_kabupaten_id = $('kabupaten').dataset.kode || null;
     d.domisili_kecamatan_id = $('kecamatan').dataset.kode || null;
     d.domisili_desa_id = $('desa').dataset.kode || null;
-    d.domisili_dusun_id = $('dusun').dataset.kode || null;
-    d.domisili_dusun = d.dusun || null;
+    d.domisili_dusun_id = null;
+    d.domisili_dusun = $('dusun').value.trim() || null;
+    if(d.domisili_dusun) {
+      const {data:dusunData,error:dusunErr}=await db.rpc('simpan_dusun',{p_desa_id:d.domisili_desa_id,p_nama:d.domisili_dusun});
+      if(dusunErr) throw dusunErr;
+      d.domisili_dusun_id=dusunData?.[0]?.id || null;
+      d.domisili_dusun=dusunData?.[0]?.nama || d.domisili_dusun;
+    }
     if (!d.domisili_kabupaten_id || !d.domisili_kecamatan_id || !d.domisili_desa_id) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
     d.alamat = [d.dusun,d.desa,d.kecamatan,d.kabupaten].filter(Boolean).join(', ');
-    for (const k of ['kabupaten','kecamatan','desa','dusun']) delete d[k];
+    for (const k of ['kabupaten','kecamatan','desa','dusun','foto']) delete d[k];
     d.riwayat_asrama = [...app.querySelectorAll('.nama-asrama')].map(x => ({id:crypto.randomUUID(),nama:x.value.trim()})).filter(x => x.nama);
     if (!d.riwayat_asrama.length) throw new Error('isi minimal satu riwayat asrama');
     d.asrama = d.riwayat_asrama.map(x => x.nama).join(', ');
-    d.foto_path = crypto.randomUUID() + '.jpg';
-    const up = await db.storage.from('foto').upload(d.foto_path, await siapkanFoto($('foto').files[0]), { contentType: 'image/jpeg' });
-    if (up.error) throw up.error;
+    d.foto_path = null;
+    const file=$('foto').files?.[0];
+    if(file) {
+      if(!file.type.startsWith('image/')) throw new Error('File foto harus berupa gambar');
+      const fotoKompres=await siapkanFoto(file);
+      if(!fotoKompres) throw new Error('Foto gagal dikompres');
+      d.foto_path=crypto.randomUUID()+'.jpg';
+      const up=await db.storage.from('foto').upload(d.foto_path,fotoKompres,{contentType:'image/jpeg',upsert:false});
+      if(up.error) throw up.error;
+    }
     const { error } = await db.from('alumni').insert(d);
     if (error) throw error;
     tampil('Terima kasih', 'Data Anda sudah tersimpan', kembali);
