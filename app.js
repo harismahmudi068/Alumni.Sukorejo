@@ -44,6 +44,15 @@ async function semuaKabupaten() {
   const prov = await wilayah('provinces.json');
   const bagian = await Promise.all(prov.map(p => wilayah('regencies/' + p.code + '.json').catch(() => [])));
   daftarKabupaten = bagian.flat().map(x => ({...x, label:x.name}));
+  // Tambahan enam kabupaten/kota Papua Barat Daya pada struktur 38 provinsi.
+  daftarKabupaten.push(
+    {code:'9601',province_code:'96',name:'Kab. Sorong',label:'Kab. Sorong'},
+    {code:'9602',province_code:'96',name:'Kab. Sorong Selatan',label:'Kab. Sorong Selatan'},
+    {code:'9603',province_code:'96',name:'Kab. Raja Ampat',label:'Kab. Raja Ampat'},
+    {code:'9604',province_code:'96',name:'Kab. Tambrauw',label:'Kab. Tambrauw'},
+    {code:'9605',province_code:'96',name:'Kab. Maybrat',label:'Kab. Maybrat'},
+    {code:'9671',province_code:'96',name:'Kota Sorong',label:'Kota Sorong'}
+  );
   return daftarKabupaten;
 }
 function combo(id, label, placeholder = 'Ketik untuk mencari...') {
