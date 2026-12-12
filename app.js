@@ -29,31 +29,14 @@ function kirimForm(aksi) {
 }
 
 
-// Data wilayah administratif Indonesia (data statis bertingkat dari Valtera).
-const WILAYAH_API = 'https://cdn.jsdelivr.net/gh/danikz/valtera-indonesia-regions@latest/dist/api';
-const cacheWilayah = new Map();
-async function wilayah(path) {
-  if (!cacheWilayah.has(path)) cacheWilayah.set(path, fetch(WILAYAH_API + '/' + path).then(r => {
-    if (!r.ok) throw new Error('Data wilayah belum dapat dimuat'); return r.json();
-  }));
-  return cacheWilayah.get(path);
-}
-let daftarKabupaten = [];
-async function semuaKabupaten() {
-  if (daftarKabupaten.length) return daftarKabupaten;
-  const prov = await wilayah('provinces.json');
-  const bagian = await Promise.all(prov.map(p => wilayah('regencies/' + p.code + '.json').catch(() => [])));
-  daftarKabupaten = bagian.flat().map(x => ({...x, label:x.name}));
-  // Tambahan enam kabupaten/kota Papua Barat Daya pada struktur 38 provinsi.
-  daftarKabupaten.push(
-    {code:'9601',province_code:'96',name:'Kab. Sorong',label:'Kab. Sorong'},
-    {code:'9602',province_code:'96',name:'Kab. Sorong Selatan',label:'Kab. Sorong Selatan'},
-    {code:'9603',province_code:'96',name:'Kab. Raja Ampat',label:'Kab. Raja Ampat'},
-    {code:'9604',province_code:'96',name:'Kab. Tambrauw',label:'Kab. Tambrauw'},
-    {code:'9605',province_code:'96',name:'Kab. Maybrat',label:'Kab. Maybrat'},
-    {code:'9671',province_code:'96',name:'Kota Sorong',label:'Kota Sorong'}
-  );
-  return daftarKabupaten;
+// Data wilayah dibaca langsung dari tabel referensi Supabase; setiap tingkat dimuat sesuai pilihan induknya.
+async function ambilWilayah(tabel, kolomInduk, idInduk, kolomTambahan = '') {
+  let q = db.from(tabel).select(kolomTambahan ? 'id,nama,' + kolomTambahan : 'id,nama').order('nama');
+  if (kolomInduk && idInduk) q = q.eq(kolomInduk, idInduk);
+  else if (kolomInduk) return [];
+  const { data, error } = await q;
+  if (error) throw error;
+  return (data || []).map(x => ({...x, code:x.id, label:x.nama}));
 }
 function combo(id, label, placeholder = 'Ketik untuk mencari...') {
   return `<label>${label}<div class="combo"><input id="${id}" name="${id}" autocomplete="off" placeholder="${placeholder}" required><div class="combo-list" id="${id}_opsi" hidden></div></div></label>`;
@@ -71,30 +54,30 @@ function pasangCombo(id, ambil, pilih) {
       box.hidden = false;
     } catch (e) { box.innerHTML = '<span class="combo-kosong">Data belum tersedia. Silakan ketik manual.</span>'; box.hidden = false; }
   };
-  el.addEventListener('focus', render); el.addEventListener('input', render);
+  el.addEventListener('focus', render); el.addEventListener('input', () => { el.dataset.kode = ''; el.dataset.provinsiId = ''; render(); });
   box.addEventListener('click', e => {
     const b = e.target.closest('button[data-i]'); if (!b) return;
     const x = hasil[+b.dataset.i], v = x.label || x.name || x;
-    el.value = v; box.hidden = true; el.dataset.kode = x.code || '';
+    el.value = v; box.hidden = true; el.dataset.kode = x.code || x.id || ''; el.dataset.provinsiId = x.provinsi_id || '';
     if (pilih) pilih(x);
   });
   document.addEventListener('click', e => { if (!el.parentElement.contains(e.target)) box.hidden = true; });
 }
 function pasangWilayah() {
-  pasangCombo('tempat_lahir', async () => (await semuaKabupaten()).map(x => ({...x,label:x.name})));
-  let kab = null, kec = null;
-  pasangCombo('kabupaten', async () => semuaKabupaten(), x => {
-    kab = x; kec = null; $('kecamatan').value = ''; $('desa').value = '';
+  pasangCombo('tempat_lahir', () => ambilWilayah('wilayah_kabupaten'));
+  let kab = null, kec = null, desa = null;
+  pasangCombo('kabupaten', () => ambilWilayah('wilayah_kabupaten', null, null, 'provinsi_id'), x => {
+    kab = x; kec = null; desa = null;
+    for (const id of ['kecamatan','desa','dusun']) { $(id).value=''; $(id).dataset.kode=''; $(id).dataset.provinsiId=''; }
   });
-  pasangCombo('kecamatan', async () => {
-    if (!kab) return [];
-    return (await wilayah('districts/' + kab.code + '.json')).map(x => ({...x,label:x.name}));
-  }, x => { kec = x; $('desa').value = ''; });
-  pasangCombo('desa', async () => {
-    if (!kec) return [];
-    return (await wilayah('villages/' + kec.code + '.json')).map(x => ({...x,label:x.name}));
+  pasangCombo('kecamatan', () => ambilWilayah('wilayah_kecamatan','kabupaten_id',kab?.id), x => {
+    kec = x; desa = null;
+    for (const id of ['desa','dusun']) { $(id).value=''; $(id).dataset.kode=''; }
   });
-  pasangCombo('dusun', async () => []);
+  pasangCombo('desa', () => ambilWilayah('wilayah_desa','kecamatan_id',kec?.id), x => {
+    desa = x; $('dusun').value=''; $('dusun').dataset.kode='';
+  });
+  pasangCombo('dusun', () => ambilWilayah('wilayah_dusun','desa_id',desa?.id));
 }
 function tambahAsrama(nama = '') {
   const wrap = $('daftar-asrama'); if (!wrap) return;
@@ -176,6 +159,14 @@ function daftar() {
     d.whatsapp = nomor(d.whatsapp);
     if (!/^0\d{8,14}$/.test(d.whatsapp)) throw new Error('nomor WhatsApp tidak valid');
     if (+d.tahun_berhenti < +d.tahun_mondok) throw new Error('tahun berhenti lebih awal dari tahun mondok');
+    d.tempat_lahir_id = $('tempat_lahir').dataset.kode || null;
+    d.domisili_provinsi_id = $('kabupaten').dataset.provinsiId || null;
+    d.domisili_kabupaten_id = $('kabupaten').dataset.kode || null;
+    d.domisili_kecamatan_id = $('kecamatan').dataset.kode || null;
+    d.domisili_desa_id = $('desa').dataset.kode || null;
+    d.domisili_dusun_id = $('dusun').dataset.kode || null;
+    d.domisili_dusun = d.dusun || null;
+    if (!d.domisili_kabupaten_id || !d.domisili_kecamatan_id || !d.domisili_desa_id) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
     d.alamat = [d.dusun,d.desa,d.kecamatan,d.kabupaten].filter(Boolean).join(', ');
     for (const k of ['kabupaten','kecamatan','desa','dusun']) delete d[k];
     d.riwayat_asrama = [...app.querySelectorAll('.nama-asrama')].map(x => ({id:crypto.randomUUID(),nama:x.value.trim()})).filter(x => x.nama);
