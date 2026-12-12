@@ -44,3 +44,10 @@ td img{width:44px;height:66px;object-fit:cover;border-radius:8px;display:block}
 .asrama-row label{flex:1}
 .hapus-asrama{height:48px;width:48px;border:1px solid #e6c8c8;border-radius:12px;background:#fff4f4;color:#a32e2e;font-size:24px;cursor:pointer}
 .salin{border:1px solid #cbd8d0;border-radius:8px;background:#f5faf6;padding:5px 9px;color:var(--hijau);cursor:pointer}
+
+.year-picker{position:relative}
+.year-grid{position:absolute;z-index:35;top:calc(100% + 5px);left:0;right:0;max-height:260px;overflow:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px;background:#fff;border:1px solid #cbd8d0;border-radius:13px;box-shadow:0 12px 28px rgba(10,54,38,.16)}
+.year-grid[hidden]{display:none}
+.year-grid button{min-height:40px;border:1px solid #d8e3dc;border-radius:9px;background:#f7faf8;color:var(--hijau);font:inherit;font-weight:700;cursor:pointer}
+.year-grid button:hover{background:#e4f1e8;border-color:var(--hijau)}
+.year-grid button[hidden]{display:none}
