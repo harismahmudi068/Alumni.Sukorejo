@@ -155,7 +155,7 @@ function pilihanTahun(id, label) {
 function pasangTahun(id) {
   const el=$(id), grid=$(id+'_grid');
   el.addEventListener('focus',()=>grid.hidden=false);
-  el.addEventListener('input',()=>{ const v=el.value.replace(/\\D/g,'').slice(0,4); el.value=v; [...grid.children].forEach(b=>b.hidden=!b.dataset.year.includes(v)); grid.hidden=false; });
+  el.addEventListener('input',()=>{ const v=el.value.replace(/\D/g,'').slice(0,4); el.value=v; [...grid.children].forEach(b=>b.hidden=!b.dataset.year.includes(v)); grid.hidden=false; });
   grid.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;el.value=b.dataset.year;grid.hidden=true;});
   document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))grid.hidden=true;});
 }
