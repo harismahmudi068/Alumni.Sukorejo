@@ -144,7 +144,8 @@ async function siapkanFoto(file) {
   const c = Object.assign(document.createElement('canvas'), { width: 600, height: 900 });
   const s = Math.max(600 / img.width, 900 / img.height);
   c.getContext('2d').drawImage(img, (600 - img.width * s) / 2, (900 - img.height * s) / 2, img.width * s, img.height * s);
-  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.85));
+  img.close?.();
+  return new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
 }
 
 function pilihanTahun(id, label) {
@@ -232,7 +233,7 @@ function daftar() {
       if(up.error) throw up.error;
     }
     const { error } = await db.from('alumni').insert(d);
-    if (error) throw error;
+    if (error) { if (d.foto_path) await db.storage.from('foto').remove([d.foto_path]); throw error; }
     tampil('Terima kasih', 'Data Anda sudah tersimpan', kembali);
   });
 }
