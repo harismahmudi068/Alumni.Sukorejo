@@ -161,7 +161,7 @@ function daftar() {
      <h2>Data diri</h2>${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
      ${combo('tempat_lahir', 'Tempat lahir (Kabupaten/Kota)')}
      ${input('tanggal_lahir', 'Tanggal lahir', 'type="date"')}
-     <h2>Domisili saat ini</h2><div class="wilayah-kartu"><h3>A. Kabupaten / Kota</h3>${combo('kabupaten','Kabupaten / Kota')}<h3>B. Kecamatan</h3>${combo('kecamatan','Kecamatan')}<h3>C. Desa / Kelurahan</h3>${combo('desa','Desa / Kelurahan')}<h3>D. Dusun</h3>${combo('dusun','Dusun (bisa diketik manual)')}</div>
+     <h2>Domisili saat ini</h2><p class="pesan">Isi dari pilihan D ke A agar daftar wilayah tersaring sesuai tingkat administrasi.</p><div class="wilayah-kartu"><div class="wilayah-item"><h3>A. Dusun</h3>${combo('dusun','Dusun (bisa diketik manual)')}</div><div class="wilayah-item"><h3>B. Desa / Kelurahan</h3>${combo('desa','Desa / Kelurahan')}</div><div class="wilayah-item"><h3>C. Kecamatan</h3>${combo('kecamatan','Kecamatan')}</div><div class="wilayah-item"><h3>D. Kabupaten / Kota</h3>${combo('kabupaten','Kabupaten / Kota')}</div></div>
      ${input('whatsapp', 'Nomor WhatsApp', 'type="tel" placeholder="08xxx / 62xxx / +62xxx"')}
      <h2>Riwayat mondok dan IKSASS</h2>${input('tahun_mondok', 'Tahun mondok', tahun)}${input('tahun_berhenti', 'Tahun berhenti', tahun)}
      <div class="judul-tambah"><h2>Riwayat asrama</h2><button type="button" id="tambah-asrama" class="btn garis">＋ Tambah</button></div><div id="daftar-asrama"></div>
