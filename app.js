@@ -178,7 +178,7 @@ function daftar() {
   pasangWilayah(); pasangTahun('tahun_mondok'); pasangTahun('tahun_berhenti');
   kirimForm(async () => {
     const d = Object.fromEntries(new FormData(app.querySelector('form')));
-    for (const k in d) d[k] = d[k].trim();
+    for (const k in d) if (typeof d[k] === 'string') d[k] = d[k].trim();
     d.whatsapp = nomor(d.whatsapp);
     if (!/^0\d{8,14}$/.test(d.whatsapp)) throw new Error('nomor WhatsApp tidak valid');
     if (+d.tahun_berhenti < +d.tahun_mondok) throw new Error('tahun berhenti lebih awal dari tahun mondok');
@@ -191,7 +191,7 @@ function daftar() {
     const subRayonId=subData?.[0]?.id;
     if(!subRayonId) throw new Error('Sub Rayon IKSASS gagal disimpan');
     d.rayon_iksass_id=rayonId; d.sub_rayon_iksass_id=subRayonId;
-    d.rayon=$('rayon').value; d.sub_rayon=$('sub_rayon').value;
+    d.rayon=rayonData[0].nama; d.sub_rayon=subData?.[0]?.nama || $('sub_rayon').value;
     d.tempat_lahir_id = $('tempat_lahir').dataset.kode || null;
     d.domisili_provinsi_id = $('kabupaten').dataset.provinsiId || null;
     d.domisili_kabupaten_id = $('kabupaten').dataset.kode || null;
