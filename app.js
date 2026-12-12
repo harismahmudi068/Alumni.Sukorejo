@@ -99,11 +99,13 @@ async function admin() {
   if (location.hash !== '#admin') return;
   if (!session) {
     tampil('Masuk Admin', 'Khusus pengurus',
-      `<form class="kartu">${input('email', 'Email admin', 'type="email"')}${input('sandi', 'Kata sandi', 'type="password"')}
+      `<form class="kartu">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
        <button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
     return kirimForm(async () => {
-      const { error } = await db.auth.signInWithPassword({ email: $('email').value, password: $('sandi').value });
-      if (error) throw new Error('email atau kata sandi salah');
+      // Supabase butuh email, jadi username dilengkapi otomatis
+      const u = $('user').value.trim().toLowerCase();
+      const { error } = await db.auth.signInWithPassword({ email: u.includes('@') ? u : u + '@email.com', password: $('sandi').value });
+      if (error) throw new Error('username atau kata sandi salah');
       await admin();
     });
   }
