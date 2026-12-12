@@ -49,7 +49,13 @@ function pasangCombo(id, ambil, pilih) {
     const q = el.value.trim().toLocaleLowerCase('id');
     try {
       const items = await ambil();
-      hasil = items.filter(x => (x.label || x.name || x).toLocaleLowerCase('id').includes(q)).slice(0, 40);
+      const nilai = x => String(x.label || x.name || x).toLocaleLowerCase('id').replace(/\\s+/g,' ').trim();
+      const jarak = (a,b) => {
+        const prev=Array.from({length:b.length+1},(_,i)=>i);
+        for(let i=1;i<=a.length;i++){let kiri=prev[0];prev[0]=i;for(let j=1;j<=b.length;j++){const atas=prev[j];prev[j]=Math.min(prev[j]+1,prev[j-1]+1,kiri+(a[i-1]===b[j-1]?0:1));kiri=atas;}}
+        return prev[b.length];
+      };
+      hasil = q ? items.map(x=>({x,n:nilai(x)})).map(o=>({...o,rank:o.n.startsWith(q)?0:o.n.includes(q)?1:jarak(q,o.n.split(' ')[0])<=2?2:9})).filter(o=>o.rank<9).sort((a,b)=>a.rank-b.rank||a.n.localeCompare(b.n,'id')).slice(0,40).map(o=>o.x) : items.slice(0,40);
       box.innerHTML = hasil.map((x,i) => `<button type="button" data-i="${i}">${esc(x.label || x.name || x)}</button>`).join('') || '<span class="combo-kosong">Tidak ditemukan. Anda tetap bisa mengetik.</span>';
       box.hidden = false;
     } catch (e) { box.innerHTML = '<span class="combo-kosong">Data belum tersedia. Silakan ketik manual.</span>'; box.hidden = false; }
