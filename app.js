@@ -84,6 +84,10 @@ function pasangWilayah() {
     desa = x; $('dusun').value=''; $('dusun').dataset.kode='';
   });
   pasangCombo('dusun', () => ambilWilayah('wilayah_dusun','desa_id',desa?.id));
+  let rayon = null;
+  pasangCombo('rayon', () => ambilWilayah('rayon_iksass'), x => { rayon=x; $('sub_rayon').value=''; $('sub_rayon').dataset.kode=''; });
+  $('rayon').addEventListener('input', () => { rayon=null; $('sub_rayon').value=''; $('sub_rayon').dataset.kode=''; });
+  pasangCombo('sub_rayon', () => ambilWilayah('sub_rayon_iksass','rayon_id',rayon?.id));
 }
 function tambahAsrama(nama = '') {
   const wrap = $('daftar-asrama'); if (!wrap) return;
@@ -203,6 +207,7 @@ function daftar() {
     d.domisili_kabupaten_id = $('kabupaten').dataset.kode || null;
     d.domisili_kecamatan_id = $('kecamatan').dataset.kode || null;
     d.domisili_desa_id = $('desa').dataset.kode || null;
+    if (!d.domisili_kabupaten_id || !d.domisili_kecamatan_id || !d.domisili_desa_id) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
     d.domisili_dusun_id = null;
     d.domisili_dusun = $('dusun').value.trim() || null;
     if(d.domisili_dusun) {
@@ -211,7 +216,6 @@ function daftar() {
       d.domisili_dusun_id=dusunData?.[0]?.id || null;
       d.domisili_dusun=dusunData?.[0]?.nama || d.domisili_dusun;
     }
-    if (!d.domisili_kabupaten_id || !d.domisili_kecamatan_id || !d.domisili_desa_id) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
     d.alamat = [d.dusun,d.desa,d.kecamatan,d.kabupaten].filter(Boolean).join(', ');
     for (const k of ['kabupaten','kecamatan','desa','dusun','foto']) delete d[k];
     d.riwayat_asrama = [...app.querySelectorAll('.nama-asrama')].map(x => ({id:crypto.randomUUID(),nama:x.value.trim()})).filter(x => x.nama);
