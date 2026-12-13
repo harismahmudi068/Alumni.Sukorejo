@@ -23,7 +23,7 @@ const dataAlamat = (s, a = {}) => {
 };
 const barisAlamat = (s,a={}) => '<dl class="detail-data"><div class="baris-alamat"><dt>Alamat</dt><dd class="alamat-detail">'+dataAlamat(s,a).map(([label,nilai])=>'<span class="alamat-label">'+label+'</span><span class="alamat-titik">:</span><span class="alamat-isi">'+esc(nilai||'—')+'</span>').join('')+'</dd></div></dl>';
 function tampil(judul, sub, isi, lebar, adminLogout = false) {
-  const tombolBeranda = judul === 'Alumni Sukorejo' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
+  const tombolBeranda = judul === 'Sub Rayon Jelbuk' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
   const tombolKeluarAdmin = adminLogout ? `<button class="admin-logout" id="keluar" type="button" aria-label="Keluar" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button>` : '';
   pageController.abort();
   pageController = new AbortController();
@@ -176,9 +176,9 @@ async function pasangAlamatEditor(a, signal = pageController.signal){
 function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   const campos = [['nama','Nama lengkap','text'],['tanggal_lahir','Tanggal lahir','date'],['tahun_berhenti','Tahun berhenti','number'],['whatsapp','Nomor WhatsApp','text']];
   const html = `<dialog id="editor-alumni" class="editor-dialog">
-    <form id="form-editor" class="editor-form"><div class="editor-scroll"><h2 class="editor-title" style="margin-top:0">Detail Data Alumni</h2>
+    <form id="form-editor" class="editor-form"><div class="editor-scroll"><h2 class="editor-title" style="margin-top:0">Detail Data Sub Rayon Jelbuk</h2>
     
-    ${a.foto_path ? `<img class="editor-foto" src="${fotoUrl(a.foto_path)}" alt="Foto alumni">` : ''}
+    ${a.foto_path ? `<img class="editor-foto" src="${fotoUrl(a.foto_path)}" alt="Foto Sub Rayon Jelbuk">` : ''}
     ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(k==='whatsapp'?formatNomor(a[k]):(a[k] ?? ''))}" required ${k==='nama'?'minlength="3" maxlength="120"':''}></label>`).join('')}
     <h3 class="editor-section-title">Alamat</h3><div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}<label>Dusun (opsional)<input id="dusun" name="dusun" autocomplete="off"></label></div>
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
@@ -275,14 +275,14 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
 }
 
 function beranda() {
-  tampil('Alumni Sukorejo', 'Pendataan alumni dan anggota IKSASS',
-    `<section class="kartu"><p>Sambung silaturahmi antar alumni. Daftarkan diri Anda atau cari data dengan nama lengkap.</p>
-     <a class="btn" href="#cari">Cari alumni</a><a class="btn garis" href="#daftar">Daftar sebagai alumni</a></section>
+  tampil('Sub Rayon Jelbuk', 'Pendataan Sub Rayon Jelbuk dan anggota IKSASS',
+    `<section class="kartu"><p>Sambung silaturahmi antar anggota Sub Rayon Jelbuk. Daftarkan diri Anda atau cari data dengan nama lengkap.</p>
+     <a class="btn" href="#cari">Cari Sub Rayon Jelbuk</a><a class="btn garis" href="#daftar">Daftar sebagai Sub Rayon Jelbuk</a></section>
      <a class="pesan" href="#admin">Masuk sebagai admin</a>`);
 }
 
 function cari() {
-  tampil('Cari Alumni', 'Ketik nama lengkap',
+  tampil('Cari Sub Rayon Jelbuk', 'Ketik nama lengkap',
     `<form class="kartu">${input('nama', 'Nama lengkap')}<div id="tambahan"></div>
      <button class="btn">Cari</button><p class="pesan" id="pesan" role="status"></p></form><div id="hasil"></div>${kembali}`);
   $('nama').oninput = () => { $('tambahan').innerHTML = ''; $('hasil').innerHTML = ''; };
@@ -397,7 +397,7 @@ function pasangKalenderTanggal(id) {
 }
 
 function daftar() {
-  tampil('Daftar Alumni', 'Lengkapi data diri Anda',
+  tampil('Pendaftaran Sub Rayon Jelbuk', 'Lengkapi data diri Anda',
     `<form class="kartu">
      <h2>Data diri</h2>
      ${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
@@ -484,11 +484,11 @@ async function admin() {
     tampil('Tidak bisa membuka data', error ? esc(error.message) : 'Akun ini belum terdaftar sebagai admin', '', false, true);
     return pasangKeluar();
   }
-  tampil('Data Alumni', `Total ${semua.length} alumni`,
-    `<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring alumni. Jumlah hasil mengikuti pencarian. Tekan nama alumni untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring alumni. Tekan nama untuk melihat detail.</span></p>
+  tampil('Data Sub Rayon Jelbuk', `Total ${semua.length} anggota Sub Rayon Jelbuk`,
+    `<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring alumni. Tekan nama untuk melihat detail.</span></p>
      <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
   document.querySelector('header p').hidden=true;
-  document.querySelector('header').insertAdjacentHTML('beforeend', `<section class="ringkasan-admin" aria-label="Ringkasan jumlah alumni"><div class="ringkasan-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg></div><div class="ringkasan-angka"><strong id="jumlah-terfilter">${semua.length.toLocaleString('id-ID')}</strong><span>alumni ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">${semua.length.toLocaleString('id-ID')}</strong><span>total alumni</span></div></section>`);
+  document.querySelector('header').insertAdjacentHTML('beforeend', `<section class="ringkasan-admin" aria-label="Ringkasan jumlah anggota Sub Rayon Jelbuk"><div class="ringkasan-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg></div><div class="ringkasan-angka"><strong id="jumlah-terfilter">${semua.length.toLocaleString('id-ID')}</strong><span>anggota ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">${semua.length.toLocaleString('id-ID')}</strong><span>total anggota</span></div></section>`);
   const saring = () => {
 const q = $('q').value.toLocaleLowerCase('id');
 const hasil=semua.filter(a=>((a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q)));
