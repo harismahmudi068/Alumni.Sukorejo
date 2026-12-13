@@ -168,7 +168,7 @@ function pasangTahun(id) {
     grid.querySelectorAll('[data-year]').forEach(b=>{const cocok=b.dataset.year.includes(q);b.hidden=!cocok||ditampilkan>=12;if(cocok){ada++;if(ditampilkan<12)ditampilkan++;}});
     kosong.hidden=ada>0;
   };
-  tampilEl.addEventListener('click',()=>{popup.hidden=!popup.hidden;if(!popup.hidden){cari.value='';filter();cari.focus();}});
+  el.addEventListener('click',()=>{popup.hidden=!popup.hidden;if(!popup.hidden){cari.value='';filter();cari.focus();}});
   cari.addEventListener('input',filter);
   grid.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;el.value=b.dataset.year;el.dispatchEvent(new Event('change',{bubbles:true}));tutup();});
   document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))tutup();});
