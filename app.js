@@ -8,7 +8,7 @@ const fotoUrl = (p) => `${URL_DB}/storage/v1/object/public/foto/${esc(p)}`;
 const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
 const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
 const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
-const formatAlamat = (s) => String(s||'').split(',').map(x=>x.trim()).filter(Boolean).join('\n') || '—';
+const formatAlamat = (s, a = {}) => {\n  const bagian=String(s||'').split(',').map(x=>x.trim()).filter(Boolean);\n  const dusun=String(a.domisili_dusun||bagian[0]||'').trim();\n  const desa=String(a.desa||bagian[1]||'').trim();\n  const kecamatan=String(a.kecamatan||bagian[2]||'').trim();\n  const kabupaten=String(a.kabupaten||bagian.slice(3).join(', ')||'').trim();\n  const baris=[['Dusun',dusun],['Desa',desa],['Kecamatan',kecamatan],['Kabupaten/Kota',kabupaten]].filter(x=>x[1]).map(x=>`${x[0]}: ${x[1]}`);\n  return baris.join('\\n') || bagian.join('\\n') || '—';\n};
 
 function tampil(judul, sub, isi, lebar) {
   const tombolBeranda = judul === 'Alumni Sukorejo' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
@@ -101,7 +101,7 @@ function tambahAsrama(nama = '') {
   el.querySelector('.hapus-asrama').onclick = () => { if (wrap.children.length > 1) el.remove(); };
   wrap.append(el);
 }
-function konfirmasiSimpan() {
+function konfirmasiNomorWhatsApp(a) {\n  return new Promise(resolve => {\n    document.getElementById('verifikasi-wa')?.remove();\n    document.body.insertAdjacentHTML('beforeend', `<dialog id="verifikasi-wa" class="confirm-dialog wa-dialog"><form id="verifikasi-wa-form"><div class="confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 6 8 7 8-7"/></svg></div><h2>Verifikasi nomor WhatsApp</h2><p>Masukkan nomor WhatsApp yang terdaftar saat ini. Tidak perlu OTP.</p><label class="wa-verifikasi-label">Nomor WhatsApp terdaftar<input id="nomor-wa-verifikasi" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Masukkan nomor yang terdaftar saat ini" required></label><p class="pesan" id="pesan-verifikasi-wa" role="status"></p><div class="confirm-actions"><button type="button" class="btn garis" id="batal-verifikasi-wa">Batal</button><button type="submit" class="btn">Verifikasi</button></div></form></dialog>`);\n    const dlg=$('verifikasi-wa'),form=$('verifikasi-wa-form'),field=$('nomor-wa-verifikasi');\n    const selesai=nilai=>{dlg.close();dlg.remove();resolve(nilai);};\n    $('batal-verifikasi-wa').onclick=()=>selesai(null);\n    form.onsubmit=e=>{e.preventDefault();const masuk=nomor(field.value);if(masuk!==nomor(a.whatsapp)){ $('pesan-verifikasi-wa').textContent='Nomor WhatsApp tidak cocok dengan data yang terdaftar.';field.focus();return;}selesai(masuk);};\n    dlg.addEventListener('cancel',e=>{e.preventDefault();selesai(null);},{once:true});\n    dlg.showModal();field.focus();\n  });\n}\n\nfunction konfirmasiSimpan() {
   return new Promise(resolve => {
     const lama=document.getElementById('konfirmasi-simpan');
     lama?.remove();
@@ -139,7 +139,7 @@ async function pasangAlamatEditor(a){
   pasangCombo('desa',()=>ambilWilayah('wilayah_desa','kecamatan_id',kec?.id));
 }
 
-function abrirEditorAlumni(a, modo='admin') {
+function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   const campos = [
     ['nama','Nama lengkap','text'],['tempat_lahir','Tempat lahir','text'],
     ['tanggal_lahir','Tanggal lahir','date'],
@@ -156,7 +156,6 @@ function abrirEditorAlumni(a, modo='admin') {
     <h3 class="editor-section-title">Alamat</h3><div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}<label>Dusun (opsional)<input id="dusun" name="dusun" autocomplete="off"></label></div>
     <label>Riwayat asrama (satu nama per baris)<textarea name="riwayat_asrama" rows="3">${esc(riwayat)}</textarea></label>
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
-    ${modo==='cari' ? `<label>Konfirmasi nomor WhatsApp lama<input name="whatsapp_lama" type="tel" required placeholder="Masukkan nomor yang terdaftar saat ini"></label>` : ''}
     <p class="pesan" id="editor-pesan" role="status"></p>
     <div class="editor-actions"><button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
     </form></dialog>`;
@@ -236,9 +235,7 @@ function abrirEditorAlumni(a, modo='admin') {
         const {data,error}=await db.from('alumni').update(patch).eq('id',a.id).select('id').single();
         if(error) throw error;if(!data) throw new Error('Data tidak berhasil diperbarui.');
       }else{
-        const waLama=nomor(String(fd.get('whatsapp_lama')||''));
-        if(waLama!==nomor(String(a.whatsapp||''))) throw new Error('Nomor WhatsApp lama tidak cocok.');
-        const {data,error}=await db.rpc('perbarui_alumni_terverifikasi',{p_id:a.id,p_nama:a.nama,p_whatsapp_lama:waLama,p_patch:patch});
+        const waLama=whatsappTerverifikasi;\n        if(!waLama || waLama!==nomor(String(a.whatsapp||''))) throw new Error('Verifikasi nomor WhatsApp tidak valid. Silakan cari ulang.');\n        const {data,error}=await db.rpc('perbarui_alumni_terverifikasi',{p_id:a.id,p_nama:a.nama,p_whatsapp_lama:waLama,p_patch:patch});
         if(error) throw error;if(!data?.success) throw new Error(data?.message||'Verifikasi gagal atau data sudah berubah.');
       }
       if(patch.foto_path && a.foto_path) await db.storage.from('foto').remove([a.foto_path]).catch(()=>{});
@@ -284,10 +281,10 @@ function cari() {
     if (data.status !== 'ok') return;
     const a = data.data;
     $('hasil').innerHTML = `<section class="kartu kartu-hasil"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><section class="hasil-iksass"><h3>Keanggotaan IKSASS</h3><div><span>Rayon</span><strong>${esc(a.rayon||'—')}</strong></div><div><span>Sub Rayon</span><strong>${esc(a.sub_rayon||'—')}</strong></div></section><h2 class="nama-hasil">${esc(a.nama)}</h2>` +
-      baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', formatTanggal(a.tanggal_lahir)], ['Alamat', formatAlamat(a.alamat)], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
+      baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', formatTanggal(a.tanggal_lahir)], ['Alamat', formatAlamat(a.alamat,a)], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
         ['WhatsApp',formatNomor(a.whatsapp)],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ')||a.asrama]]) +
       `<p><button type="button" class="btn" id="edit-cari">Perbaiki data saya</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p></section>`;
-    $('edit-cari').onclick=()=>abrirEditorAlumni(a,'cari');
+    $('edit-cari').onclick=async()=>{const waTerverifikasi=await konfirmasiNomorWhatsApp(a);if(waTerverifikasi)abrirEditorAlumni(a,'cari',waTerverifikasi);};
     $('salin-cari').onclick = e => salinNomor(a.whatsapp,e.currentTarget);
   });
 }
