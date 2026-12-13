@@ -547,25 +547,44 @@ async function admin() {
     return pasangKeluar();
   }
   tampil('Data Alumni', `Total ${semua.length} alumni`,
-    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama atau alamat"><select id="filter-rayon" aria-label="Filter Rayon"><option value="">Semua Rayon</option></select><select id="filter-sub-rayon" aria-label="Filter Sub Rayon" disabled><option value="">Semua Sub Rayon</option></select></div><p class="petunjuk-cari">Pilih Rayon untuk menyaring Sub Rayon. Filter dapat digabung dengan pencarian nama atau alamat. Tekan nama alumni untuk melihat detail.</p>
+    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama atau alamat"><label>Rayon IKSASS<div class="combo"><input id="filter-rayon" aria-label="Filter Rayon" placeholder="Semua Rayon" readonly autocomplete="off"><div class="combo-list" id="filter-rayon_opsi" hidden></div></div></label><label>Sub Rayon<div class="combo"><input id="filter-sub-rayon" aria-label="Filter Sub Rayon" placeholder="Semua Sub Rayon" readonly autocomplete="off" disabled><div class="combo-list" id="filter-sub-rayon_opsi" hidden></div></div></label></div><p class="petunjuk-cari">Pilih Rayon untuk menyaring Sub Rayon. Filter dapat digabung dengan pencarian nama atau alamat. Tekan nama alumni untuk melihat detail.</p>
      <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
+  let rayonAktif='',subRayonAktif='';
   const rayonUnik=[...new Set(semua.map(a=>String(a.rayon||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-  $('filter-rayon').insertAdjacentHTML('beforeend',rayonUnik.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));
   const subPerRayon=rayon=>[...new Set(semua.filter(a=>!rayon||String(a.rayon||'').trim()===rayon).map(a=>String(a.sub_rayon||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
-  const perbaruiSubRayon=()=>{
-    const rayon=$('filter-rayon').value,sub=$('filter-sub-rayon'),sebelumnya=sub.value;
-    const daftar=subPerRayon(rayon);
-    sub.innerHTML='<option value="">Semua Sub Rayon</option>'+daftar.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
-    sub.disabled=!rayon||!daftar.length;
-    if(daftar.includes(sebelumnya))sub.value=sebelumnya;
+  const pasangFilterPopup=(id,ambil,semuaLabel,pilih)=>{
+    const el=$(id),box=$(id+'_opsi');
+    const render=()=>{
+      const daftar=ambil();
+      box.innerHTML=[`<button type="button" data-nilai="">${semuaLabel}</button>`,...daftar.map(n=>`<button type="button" data-nilai="${esc(n)}">${esc(n)}</button>`)].join('');
+      box.hidden=false;
+    };
+    el.addEventListener('click',()=>{if(!el.disabled)render();});
+    el.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' '||e.key==='ArrowDown')&&!el.disabled){e.preventDefault();render();}});
+    box.addEventListener('click',e=>{
+      const tombol=e.target.closest('button[data-nilai]');if(!tombol)return;
+      pilih(tombol.dataset.nilai);box.hidden=true;
+    });
+    document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))box.hidden=true;},{signal:pageController.signal});
   };
+  const perbaruiTampilanFilter=()=>{
+    $('filter-rayon').value=rayonAktif||'';
+    $('filter-sub-rayon').value=subRayonAktif||'';
+    $('filter-sub-rayon').disabled=!rayonAktif||!subPerRayon(rayonAktif).length;
+  };
+  pasangFilterPopup('filter-rayon',()=>rayonUnik,'Semua Rayon',nilai=>{
+    rayonAktif=nilai;subRayonAktif='';perbaruiTampilanFilter();saring();
+  });
+  pasangFilterPopup('filter-sub-rayon',()=>subPerRayon(rayonAktif),'Semua Sub Rayon',nilai=>{
+    subRayonAktif=nilai;perbaruiTampilanFilter();saring();
+  });
   const saring = () => {
-    const q = $('q').value.toLocaleLowerCase('id'),rayon=$('filter-rayon').value,subRayon=$('filter-sub-rayon').value;
+    const q = $('q').value.toLocaleLowerCase('id'),rayon=rayonAktif,subRayon=subRayonAktif;
     const hasil=semua.filter(a=>(!rayon||String(a.rayon||'').trim()===rayon)&&(!subRayon||String(a.sub_rayon||'').trim()===subRayon)&&((a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q)));
     $('isi').innerHTML = hasil.map(a => `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
       <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td><span class="admin-wa-cell">${a.whatsapp?`<a class="wa-langsung" href="https://wa.me/${esc(nomor(a.whatsapp).replace(/^0/,'62'))}" target="_blank" rel="noopener noreferrer" data-wa-link aria-label="Buka WhatsApp ${esc(a.nama)}">${esc(formatNomor(a.whatsapp))}</a><button type="button" class="salin-wa" data-copy-wa="${esc(a.whatsapp)}" aria-label="Salin nomor WhatsApp ${esc(a.nama)}" title="Salin nomor WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>`:'—'}</span></td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
-  $('q').oninput=saring;$('filter-rayon').onchange=()=>{perbaruiSubRayon();saring();};$('filter-sub-rayon').onchange=saring;perbaruiSubRayon();saring();
+  $('q').oninput=saring;perbaruiTampilanFilter();saring();
   $('isi').addEventListener('click',async e=>{
     const tombol=e.target.closest('[data-copy-wa]');if(!tombol)return;
     e.stopPropagation();const nomorSalin=nomor(String(tombol.dataset.copyWa || '')).replace(/^0/, '');
