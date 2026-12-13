@@ -75,8 +75,6 @@ td img{width:44px;height:66px;object-fit:cover;border-radius:8px;display:block}
 .date-popup .date-choice-panel .picker-options{height:255px;align-content:start}
 .date-popup .date-choice-panel .picker-search{flex:none}
 .year-popup .year-grid{max-height:330px;overflow:hidden}
-.year-popup .year-grid button:nth-child(n+13){display:none}
-.date-choice-panel .picker-options button:nth-child(n+13){display:none}
 .date-picker #tanggal_lahir{display:none}
 @media(max-width:420px){.year-popup,.date-popup{width:calc(100vw - 28px);padding:14px}.date-days button,.date-empty{min-height:40px}}
 
