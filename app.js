@@ -132,7 +132,7 @@ function cari() {
     const a = data.data;
     $('hasil').innerHTML = `<section class="kartu"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><h2>${esc(a.nama)}</h2>` +
       baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', a.tanggal_lahir], ['Domisili', a.alamat], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
-        ['Rayon IKSASS', a.rayon], ['Sub rayon IKSASS', a.sub_rayon]]) + `<p><button class="btn garis" id="detail-alumni">Detail</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p><div id="detail-lengkap" hidden>${baris([['WhatsApp',a.whatsapp],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama]])}</div></section>`;
+        ['Rayon IKSASS', a.rayon], ['Sub rayon IKSASS', a.sub_rayon]]) + `<p><button class="btn garis" id="detail-alumni">Detail</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p><div id="detail-lengkap" hidden>${baris([['WhatsApp',formatNomor(a.whatsapp)],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama]])}</div></section>`;
     $('detail-alumni').onclick = () => { const d=$('detail-lengkap'); d.hidden=!d.hidden; $('detail-alumni').textContent=d.hidden?'Detail':'Tutup detail'; };
     $('salin-cari').onclick = e => salinNomor(a.whatsapp,e.currentTarget);
   });
@@ -347,7 +347,7 @@ async function admin() {
   const saring = () => {
     const q = $('q').value.toLowerCase();
     $('isi').innerHTML = semua.filter((a) => a.nama.toLowerCase().includes(q) && (! $('fr').value || (a.rayon || '').toLowerCase().includes($('fr').value.toLowerCase())) && (! $('ft').value || String(a.tahun_mondok).includes($('ft').value)))
-      .map((a) => `<tr><td><a href="${fotoUrl(a.foto_path)}" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"></a></td><td><b>${esc(a.nama)}</b></td><td>${esc(a.tempat_lahir)}, ${esc(a.tanggal_lahir)}</td><td>${esc(a.alamat)}</td><td>${a.tahun_mondok}–${a.tahun_berhenti}</td><td><a href="https://wa.me/62${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(a.whatsapp)}</a> <button type="button" class="salin" data-nomor="${esc(a.whatsapp)}" title="Salin nomor">⧉</button></td><td>${esc((a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama)}</td><td>${esc(a.rayon)}</td><td>${esc(a.sub_rayon)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>';
+      .map((a) => `<tr><td><a href="${fotoUrl(a.foto_path)}" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"></a></td><td><b>${esc(a.nama)}</b></td><td>${esc(a.tempat_lahir)}, ${esc(a.tanggal_lahir)}</td><td>${esc(a.alamat)}</td><td>${a.tahun_mondok}–${a.tahun_berhenti}</td><td><a href="https://wa.me/62${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(formatNomor(a.whatsapp))}</a> <button type="button" class="salin" data-nomor="${esc(a.whatsapp)}" title="Salin nomor">⧉</button></td><td>${esc((a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama)}</td><td>${esc(a.rayon)}</td><td>${esc(a.sub_rayon)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>';
   };
   $('q').oninput = $('fr').oninput = $('ft').oninput = saring;
   saring();
