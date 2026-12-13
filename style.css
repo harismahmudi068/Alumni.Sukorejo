@@ -308,3 +308,21 @@ dd{white-space:pre-line}
 .wa-verifikasi-label{display:flex;flex-direction:column;gap:7px;margin-top:16px;text-align:left;font-size:13px;font-weight:700}
 .wa-dialog form{display:flex;flex-direction:column;gap:10px}
 .wa-dialog .confirm-actions{margin-top:8px}
+
+/* Perapian akhir detail hasil pencarian alumni */
+.hasil-iksass .iksass-item{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;min-width:0}
+.hasil-iksass .iksass-item span{display:block;width:100%;line-height:1.3}
+.hasil-iksass .iksass-item strong{display:block;width:100%;line-height:1.35}
+.detail-data .baris-alamat{align-items:flex-start}
+.detail-data .baris-alamat>dt{padding-top:1px}
+.detail-data .alamat-detail{width:min(72%,340px);display:grid;grid-template-columns:minmax(76px,1fr) 10px minmax(0,2fr);column-gap:5px;row-gap:5px;align-items:start;text-align:initial}
+.alamat-label{color:var(--redup);text-align:left;font-weight:500}
+.alamat-titik{text-align:center;font-weight:600}
+.alamat-isi{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.detail-data .baris-riwayat{align-items:flex-start}
+.detail-data .daftar-asrama{display:flex;flex-direction:column;align-items:flex-end;gap:5px;max-width:72%;text-align:right}
+.asrama-item{display:block;max-width:100%;overflow-wrap:anywhere;line-height:1.4}
+@media(max-width:700px){
+  .detail-data .alamat-detail{width:72%;grid-template-columns:minmax(65px,1fr) 9px minmax(0,2fr);column-gap:3px;row-gap:4px}
+  .detail-data .daftar-asrama{max-width:72%}
+}
