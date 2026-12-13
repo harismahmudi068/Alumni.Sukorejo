@@ -215,7 +215,7 @@ function pasangKalenderTanggal(id) {
   };
   const filter=(container,cari,kosong)=>{const q=cari.value.trim().toLocaleLowerCase('id');let ada=0,ditampilkan=0;container.querySelectorAll('button').forEach(b=>{const cocok=b.textContent.toLocaleLowerCase('id').includes(q);b.hidden=!cocok||ditampilkan>=12;if(cocok){ada++;if(ditampilkan<12)ditampilkan++;}});kosong.hidden=ada>0;};
   const bukaPanel=(panel,lain,cari)=>{const buka=panel.hidden;tutupPanel();if(buka){panel.hidden=false;hari.hidden=true;hari.parentElement.querySelector('.date-week').hidden=true;cari.value='';cari.dispatchEvent(new Event('input'));cari.focus();}};
-  el.addEventListener('click',()=>{
+  tampilEl.addEventListener('click',()=>{
     if(popup.hidden){const valid=/^\d{4}-\d{2}-\d{2}$/.test(el.value),d=valid?new Date(el.value+'T00:00:00'):sekarang;bulanTerpilih=d.getMonth();tahunTerpilih=d.getFullYear();tutupPanel();render();popup.hidden=false;}else popup.hidden=true;
   });
   bulanBtn.addEventListener('click',()=>bukaPanel(bulanPanel,tahunPanel,bulanCari));tahunBtn.addEventListener('click',()=>bukaPanel(tahunPanel,bulanPanel,tahunCari));
