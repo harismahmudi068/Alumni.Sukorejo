@@ -426,3 +426,28 @@ dd{white-space:pre-line}
   .editor-scroll label{font-size:12.5px}
   .editor-scroll input:not([type=file]),.editor-scroll select,.editor-scroll textarea{font-size:13px}
 }
+
+
+/* Tombol keluar admin: ikon SVG di pojok kanan atas header */
+header .admin-logout{
+  position:absolute;
+  top:14px;
+  right:16px;
+  z-index:5;
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  padding:8px;
+  border:1px solid rgba(255,255,255,.48);
+  border-radius:11px;
+  background:rgba(255,255,255,.10);
+  color:#fff;
+  cursor:pointer;
+}
+header .admin-logout svg{display:block;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+header .admin-logout:hover{background:rgba(255,255,255,.2)}
+header .admin-logout:active{transform:translateY(1px)}
+@media(max-width:600px){
+  header .admin-logout{top:10px;right:12px;width:36px;height:36px}
+}
