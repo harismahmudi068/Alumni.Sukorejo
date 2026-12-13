@@ -593,11 +593,15 @@ main.lebar .petunjuk-cari{
 }
 
 
-/* Penyempurnaan header halaman pencarian dan perataan baris data */
+/* Header tetap rapat di atas; judul menghormati ruang ikon di kiri dan kanan */
 dl div{align-items:center}
-header:has(.home-back),
-header:has(.admin-logout){padding-top:76px}
+header:has(.home-back) h1,
+header:has(.admin-logout) h1,
+header:has(.home-back) p,
+header:has(.admin-logout) p{margin-left:58px;margin-right:58px}
 @media(max-width:600px){
-  header:has(.home-back),
-  header:has(.admin-logout){padding-top:72px}
+  header:has(.home-back) h1,
+  header:has(.admin-logout) h1,
+  header:has(.home-back) p,
+  header:has(.admin-logout) p{margin-left:52px;margin-right:52px}
 }
