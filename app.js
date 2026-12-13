@@ -152,7 +152,7 @@ function abrirEditorAlumni(a, modo='admin') {
     <form id="form-editor" class="editor-form"><div class="editor-scroll"><h2 style="margin-top:0">Detail Data Alumni</h2>
     
     ${a.foto_path ? `<img src="${fotoUrl(a.foto_path)}" alt="Foto alumni" style="width:100px;height:150px;object-fit:cover;border-radius:8px">` : ''}
-    ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(a[k] ?? '')}" required ${k==='nama'?'minlength="3" maxlength="120"':''}></label>`).join('')}
+    ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(k==='whatsapp'?formatNomor(a[k]):(a[k] ?? ''))}" required ${k==='nama'?'minlength="3" maxlength="120"':''}></label>`).join('')}
     <h3 class="editor-section-title">Alamat</h3><div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}<label>Dusun (opsional)<input id="dusun" name="dusun" autocomplete="off"></label></div>
     <label>Riwayat asrama (satu nama per baris)<textarea name="riwayat_asrama" rows="3">${esc(riwayat)}</textarea></label>
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
