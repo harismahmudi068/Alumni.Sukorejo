@@ -104,6 +104,92 @@ function salinNomor(no, tombol) {
   }).catch(() => alert('Tidak dapat menyalin nomor.'));
 }
 
+
+function abrirEditorAlumni(a, modo='admin') {
+  const campos = [
+    ['nama','Nama lengkap','text'],['tempat_lahir','Tempat lahir','text'],
+    ['tanggal_lahir','Tanggal lahir','date'],['alamat','Alamat / domisili','text'],
+    ['tahun_mondok','Tahun mondok','number'],['tahun_berhenti','Tahun berhenti','number'],
+    ['whatsapp','Nomor WhatsApp','text'],['rayon','Rayon IKSASS','text'],
+    ['sub_rayon','Sub Rayon IKSASS','text']
+  ];
+  const riwayat=(a.riwayat_asrama||[]).map(x=>x.nama).join('\n') || a.asrama || '';
+  const html = `<dialog id="editor-alumni" style="width:min(94vw,680px);max-height:88vh;overflow:auto;border:0;border-radius:16px;padding:20px;box-shadow:0 12px 48px #0005">
+    <form id="form-editor"><h2 style="margin-top:0">Perbaiki Data Alumni</h2>
+    <p class="pesan">Ubah hanya bagian yang perlu diperbaiki. Kolom yang tidak berubah tidak akan dikirim ulang.</p>
+    ${a.foto_path ? `<img src="${fotoUrl(a.foto_path)}" alt="Foto alumni" style="width:100px;height:150px;object-fit:cover;border-radius:8px">` : ''}
+    ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(a[k] ?? '')}" ${k==='nama'?'required minlength="3" maxlength="120"':''}></label>`).join('')}
+    <label>Riwayat asrama (satu nama per baris)<textarea name="riwayat_asrama" rows="3">${esc(riwayat)}</textarea></label>
+    <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
+    ${modo==='cari' ? `<label>Konfirmasi nomor WhatsApp lama<input name="whatsapp_lama" type="tel" required placeholder="Masukkan nomor yang terdaftar saat ini"></label>` : ''}
+    <p class="pesan" id="editor-pesan" role="status"></p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">Simpan perubahan</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
+    </form></dialog>`;
+  document.getElementById('editor-alumni')?.remove();
+  document.body.insertAdjacentHTML('beforeend',html);
+  const dlg=document.getElementById('editor-alumni'),form=document.getElementById('form-editor');
+  dlg.showModal();
+  document.getElementById('tutup-editor').onclick=()=>dlg.close();
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    const btn=form.querySelector('button[type=submit]'),msg=$('editor-pesan');
+    btn.disabled=true;msg.textContent='Menyimpan perubahan...';
+    let fotoBaru=null;
+    try{
+      const fd=new FormData(form),patch={};
+      for(const [k] of campos){
+        let v=String(fd.get(k)||'').trim();
+        if(k==='whatsapp') v=nomor(v);
+        if(k==='tahun_mondok'||k==='tahun_berhenti') v=Number(v);
+        const lama=a[k] ?? '';
+        const lamaBanding=(k==='whatsapp'?nomor(String(lama)):String(lama));
+        if(String(v)!==String(lamaBanding)) patch[k]=v;
+      }
+      const riwayat=String(fd.get('riwayat_asrama')||'').split('\n').map(x=>x.trim()).filter(Boolean).map(nama=>({id:crypto.randomUUID(),nama}));
+      const lamaRiwayat=JSON.stringify((a.riwayat_asrama||[]).map(x=>x.nama).filter(Boolean));
+      if(JSON.stringify(riwayat.map(x=>x.nama))!==lamaRiwayat){
+        patch.riwayat_asrama=riwayat;
+        patch.asrama=riwayat.map(x=>x.nama).join(', ');
+      }
+      if(patch.tahun_mondok && (patch.tahun_mondok<1900||patch.tahun_mondok>2100)) throw new Error('Tahun mondok tidak valid.');
+      if(patch.tahun_berhenti && (patch.tahun_berhenti<1900||patch.tahun_berhenti>2100)) throw new Error('Tahun berhenti tidak valid.');
+      const waBaru=patch.whatsapp ?? nomor(String(a.whatsapp||''));
+      if(!/^0\d{8,14}$/.test(waBaru)) throw new Error('Nomor WhatsApp tidak valid.');
+      if((patch.tahun_berhenti ?? a.tahun_berhenti)<(patch.tahun_mondok ?? a.tahun_mondok)) throw new Error('Tahun berhenti tidak boleh lebih awal dari tahun mondok.');
+      if(patch.alamat){
+        patch.domisili_provinsi_id=null;patch.domisili_kabupaten_id=null;patch.domisili_kecamatan_id=null;
+        patch.domisili_desa_id=null;patch.domisili_dusun_id=null;patch.domisili_dusun=null;
+      }
+      if(patch.tempat_lahir) patch.tempat_lahir_id=null;
+      if(patch.rayon || patch.sub_rayon){patch.rayon_iksass_id=null;patch.sub_rayon_iksass_id=null;}
+      const file=fd.get('foto');
+      if(file && file.size){
+        if(!file.type.startsWith('image/')) throw new Error('File foto harus berupa gambar.');
+        const blob=await siapkanFoto(file);if(!blob) throw new Error('Foto gagal diproses.');
+        fotoBaru=crypto.randomUUID()+'.jpg';
+        const up=await db.storage.from('foto').upload(fotoBaru,blob,{contentType:'image/jpeg',upsert:false});
+        if(up.error) throw up.error;
+        patch.foto_path=fotoBaru;
+      }
+      if(!Object.keys(patch).length){msg.textContent='Tidak ada perubahan untuk disimpan.';btn.disabled=false;return;}
+      if(modo==='admin'){
+        const {data,error}=await db.from('alumni').update(patch).eq('id',a.id).select('id').single();
+        if(error) throw error;if(!data) throw new Error('Data tidak berhasil diperbarui.');
+      }else{
+        const waLama=nomor(String(fd.get('whatsapp_lama')||''));
+        if(waLama!==nomor(String(a.whatsapp||''))) throw new Error('Nomor WhatsApp lama tidak cocok.');
+        const {data,error}=await db.rpc('perbarui_alumni_terverifikasi',{p_id:a.id,p_nama:a.nama,p_whatsapp_lama:waLama,p_patch:patch});
+        if(error) throw error;if(!data?.success) throw new Error(data?.message||'Verifikasi gagal atau data sudah berubah.');
+      }
+      msg.textContent='Perubahan berhasil disimpan.';
+      setTimeout(()=>{dlg.close();if(modo==='admin')admin();else cari();},650);
+    }catch(err){
+      if(fotoBaru) await db.storage.from('foto').remove([fotoBaru]).catch(()=>{});
+      msg.textContent='Gagal menyimpan: '+err.message;
+    }finally{btn.disabled=false;}
+  };
+}
+
 function beranda() {
   tampil('Alumni Sukorejo', 'Pendataan alumni dan anggota IKSASS',
     `<section class="kartu"><p>Sambung silaturahmi antar alumni. Daftarkan diri Anda atau cari data dengan nama lengkap.</p>
@@ -132,8 +218,9 @@ function cari() {
     const a = data.data;
     $('hasil').innerHTML = `<section class="kartu"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><h2>${esc(a.nama)}</h2>` +
       baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', a.tanggal_lahir], ['Domisili', a.alamat], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
-        ['Rayon IKSASS', a.rayon], ['Sub rayon IKSASS', a.sub_rayon]]) + `<p><button class="btn garis" id="detail-alumni">Detail</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p><div id="detail-lengkap" hidden>${baris([['WhatsApp',formatNomor(a.whatsapp)],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama]])}</div></section>`;
-    $('detail-alumni').onclick = () => { const d=$('detail-lengkap'); d.hidden=!d.hidden; $('detail-alumni').textContent=d.hidden?'Detail':'Tutup detail'; };
+        ['Rayon IKSASS', a.rayon], ['Sub rayon IKSASS', a.sub_rayon],['WhatsApp',a.whatsapp],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ')||a.asrama]]) +
+      `<p><button type="button" class="btn" id="edit-cari">Perbaiki data saya</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p></section>`;
+    $('edit-cari').onclick=()=>abrirEditorAlumni(a,'cari');
     $('salin-cari').onclick = e => salinNomor(a.whatsapp,e.currentTarget);
   });
 }
@@ -317,7 +404,6 @@ async function admin() {
       `<form class="kartu">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
        <button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
     return kirimForm(async () => {
-      // Supabase butuh email, jadi username dilengkapi otomatis
       const u = $('user').value.trim().toLowerCase();
       const { error } = await db.auth.signInWithPassword({ email: u.includes('@') ? u : `${u}@alumni.invalid`, password: $('sandi').value });
       if (error) throw new Error('username atau kata sandi salah');
@@ -330,8 +416,7 @@ async function admin() {
   let semua = [], error = cek.error;
   for (let i = 0; !error && cek.data; i += 1000) {
     const r = await db.from('alumni').select('*').order('nama').order('id').range(i, i + 999);
-    error = r.error;
-    semua = semua.concat(r.data || []);
+    error = r.error; semua = semua.concat(r.data || []);
     if (!r.data || r.data.length < 1000) break;
   }
   if (location.hash !== '#admin') return;
@@ -339,19 +424,21 @@ async function admin() {
     tampil('Tidak bisa membuka data', error ? esc(error.message) : 'Akun ini belum terdaftar sebagai admin', keluar);
     return pasangKeluar();
   }
-  const opsi = (k) => [...new Set(semua.map((a) => a[k]))].sort().map((v) => `<option>${esc(v)}</option>`).join('');
   tampil('Data Alumni', `Total ${semua.length} alumni`,
-    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni">
-     <input id="fr" aria-label="Rayon" placeholder="Filter rayon"><input id="ft" aria-label="Tahun mondok" placeholder="Filter tahun mondok"></div>
-     <div class="geser"><table><thead><tr>${['Foto', 'Nama', 'Tempat, tgl lahir', 'Domisili', 'Mondok', 'WhatsApp', 'Asrama', 'Rayon', 'Sub rayon'].map((t) => `<th>${t}</th>`).join('')}</tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
+    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni"></div>
+     <div class="geser"><table><thead><tr><th>Foto</th><th>Nama (tekan untuk mengedit)</th><th>Alamat</th><th>WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
   const saring = () => {
-    const q = $('q').value.toLowerCase();
-    $('isi').innerHTML = semua.filter((a) => a.nama.toLowerCase().includes(q) && (! $('fr').value || (a.rayon || '').toLowerCase().includes($('fr').value.toLowerCase())) && (! $('ft').value || String(a.tahun_mondok).includes($('ft').value)))
-      .map((a) => `<tr><td><a href="${fotoUrl(a.foto_path)}" target="_blank" rel="noopener"><img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"></a></td><td><b>${esc(a.nama)}</b></td><td>${esc(a.tempat_lahir)}, ${esc(a.tanggal_lahir)}</td><td>${esc(a.alamat)}</td><td>${a.tahun_mondok}–${a.tahun_berhenti}</td><td><a href="https://wa.me/62${esc(a.whatsapp.slice(1))}" target="_blank" rel="noopener">${esc(formatNomor(a.whatsapp))}</a> <button type="button" class="salin" data-nomor="${esc(a.whatsapp)}" title="Salin nomor">⧉</button></td><td>${esc((a.riwayat_asrama||[]).map(x=>x.nama).join(', ') || a.asrama)}</td><td>${esc(a.rayon)}</td><td>${esc(a.sub_rayon)}</td></tr>`).join('') || '<tr><td colspan="9">Belum ada data.</td></tr>';
+    const q = $('q').value.toLocaleLowerCase('id');
+    const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
+    $('isi').innerHTML = hasil.map(a => `<tr><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
+      <td><button type="button" class="nama-edit" data-edit-id="${esc(a.id)}" style="border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;text-decoration:underline;cursor:pointer">${esc(a.nama)}</button></td>
+      <td>${esc(a.alamat)}</td><td>${esc(formatNomor(a.whatsapp))}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
-  $('q').oninput = $('fr').oninput = $('ft').oninput = saring;
-  saring();
-  $('isi').addEventListener('click',e=>{const b=e.target.closest('[data-nomor]');if(b)salinNomor(b.dataset.nomor,b);});
+  $('q').oninput=saring;saring();
+  $('isi').addEventListener('click',e=>{
+    const b=e.target.closest('[data-edit-id]');if(!b)return;
+    const a=semua.find(x=>x.id===b.dataset.editId);if(a)abrirEditorAlumni(a,'admin');
+  });
   pasangKeluar();
 }
 
