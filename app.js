@@ -90,7 +90,7 @@ function pasangCombo(id, ambil, pilih, signal = pageController.signal) {
       hasil = q ? items.map(x=>({x,n:nilai(x)})).map(o=>({...o,rank:o.n.startsWith(q)?0:o.n.includes(q)?1:jarak(q,o.n.split(' ')[0])<=2?2:9})).filter(o=>o.rank<9).sort((a,b)=>a.rank-b.rank||a.n.localeCompare(b.n,'id')).slice(0,40).map(o=>o.x) : items.slice(0,40);
       box.innerHTML = hasil.map((x,i) => `<button type="button" data-i="${i}">${esc(x.label || x.name || x)}</button>`).join('') || '<span class="combo-kosong">Tidak ditemukan. Anda tetap bisa mengetik.</span>';
       box.hidden = false;
-    } catch (e) { box.innerHTML = '<span class="combo-kosong">Data belum tersedia. Silakan ketik manual.</span>'; box.hidden = false; }
+    } catch (e) { if(seq!==renderSeq || !el.isConnected) return; box.innerHTML = '<span class="combo-kosong">Data belum tersedia. Silakan ketik manual.</span>'; box.hidden = false; }
   };
   el.addEventListener('focus', render); el.addEventListener('input', () => { el.dataset.kode = ''; el.dataset.provinsiId = ''; el.dataset.indukId = ''; render(); });
   box.addEventListener('click', e => {
@@ -188,7 +188,7 @@ async function pasangAlamatEditor(a, signal = pageController.signal){
   if(!kab)$('kabupaten').value=awal.kabupaten;if(!kec)$('kecamatan').value=awal.kecamatan;if(!desa)$('desa').value=awal.desa;
   pasangCombo('kabupaten',()=>ambilWilayah('wilayah_kabupaten',null,null,'provinsi_id'),x=>{kab=x;kec=null;desa=null;for(const id of ['kecamatan','desa']){$(id).value='';$(id).dataset.kode='';}},signal);
   pasangCombo('kecamatan',()=>ambilWilayah('wilayah_kecamatan','kabupaten_id',kab?.id),x=>{kec=x;desa=null;$('desa').value='';$('desa').dataset.kode='';},signal);
-  pasangCombo('desa',()=>ambilWilayah('wilayah_desa','kecamatan_id',kec?.id),signal);
+  pasangCombo('desa',()=>ambilWilayah('wilayah_desa','kecamatan_id',kec?.id),null,signal);
 }
 
 function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
@@ -488,6 +488,7 @@ function daftar() {
     if(subErr) throw subErr;
     const subRayonId=subData?.[0]?.id;
     if(!subRayonId) throw new Error('Sub Rayon IKSASS gagal disimpan');
+    wilayahCache.clear();
     const indukSubTerpilih=$('sub_rayon').dataset.indukId;
     if($('sub_rayon').dataset.kode && indukSubTerpilih !== rayonId) throw new Error('Sub Rayon yang dipilih bukan bagian dari Rayon tersebut. Silakan pilih ulang.');
     d.rayon_iksass_id=rayonId; d.sub_rayon_iksass_id=subRayonId;
@@ -495,6 +496,7 @@ function daftar() {
     if(d.domisili_dusun) {
       const {data:dusunData,error:dusunErr}=await db.rpc('simpan_dusun',{p_desa_id:d.domisili_desa_id,p_nama:d.domisili_dusun});
       if(dusunErr) throw dusunErr;
+      wilayahCache.clear();
       d.domisili_dusun_id=dusunData?.[0]?.id || null;
       d.domisili_dusun=dusunData?.[0]?.nama || d.domisili_dusun;
       d.alamat = [d.domisili_dusun,d.alamat.split(', ').slice(1).join(', ')].filter(Boolean).join(', ');
