@@ -521,7 +521,7 @@ function daftar() {
 }
 
 function pasangLatarDashboard() {
-  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar.webp');
+  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar.jpg');
   if (!data?.publicUrl) return;
   const img = new Image();
   img.onload = () => document.body.style.setProperty('--dashboard-bg', `url("${data.publicUrl}?v=${Date.now()}")`);
@@ -536,7 +536,7 @@ function pasangPengelolaLatarDashboard() {
   const stage = $('stage-latar-dashboard');
   if (!form || !fileInput || !preview || !stage) return;
   const bucket = db.storage.from('dashboard-background');
-  const path = 'latar.webp';
+  const path = 'latar.jpg';
   const { data } = bucket.getPublicUrl(path);
   preview.src = data.publicUrl + '?v=' + Date.now();
 
@@ -629,9 +629,9 @@ function pasangPengelolaLatarDashboard() {
       canvas.height=Math.max(1,Math.round(cropHeight));
       const ctx=canvas.getContext('2d',{alpha:false});
       ctx.drawImage(image,sx,sy,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
-      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.92));
       if(!blob)throw new Error('Gagal menyiapkan foto hasil pratinjau.');
-      const {error}=await bucket.upload(path,blob,{upsert:true,contentType:'image/png',cacheControl:'0'});
+      const {error}=await bucket.upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'0'});
       if(error)throw error;
       $('pesan-latar-dashboard').textContent='Berhasil! Komposisi yang terlihat di pratinjau sudah disimpan sebagai latar dashboard.';
       preview.src=data.publicUrl+'?v='+Date.now();
