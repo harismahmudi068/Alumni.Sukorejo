@@ -204,9 +204,21 @@ function abrirEditorAlumni(a, modo='admin') {
       if(!/^0\d{8,14}$/.test(waBaru)) throw new Error('Nomor WhatsApp tidak valid.');
       if((patch.tahun_berhenti ?? a.tahun_berhenti)<(patch.tahun_mondok ?? a.tahun_mondok)) throw new Error('Tahun berhenti tidak boleh lebih awal dari tahun mondok.');
       const alamatBaru=[fd.get('dusun'),fd.get('desa'),fd.get('kecamatan'),fd.get('kabupaten')].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
-      if(alamatBaru && alamatBaru!==String(a.alamat||'')){
-        if(!$('kabupaten').dataset.kode||!$('kecamatan').dataset.kode||!$('desa').dataset.kode) throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
-        patch.alamat=alamatBaru;patch.domisili_provinsi_id=$('kabupaten').dataset.provinsiId||null;patch.domisili_kabupaten_id=$('kabupaten').dataset.kode;patch.domisili_kecamatan_id=$('kecamatan').dataset.kode;patch.domisili_desa_id=$('desa').dataset.kode;patch.domisili_dusun=null;patch.domisili_dusun_id=null;
+      const alamatLama=String(a.alamat||'');
+      const bagianLama=alamatLama.split(',').map(x=>x.trim()).filter(Boolean);
+      const wilayahLama={desa:bagianLama.length>=3?bagianLama[bagianLama.length-3]:'',kecamatan:bagianLama.length>=2?bagianLama[bagianLama.length-2]:'',kabupaten:bagianLama.length?bagianLama[bagianLama.length-1]:''};
+      const wilayahBerubah=String(fd.get('desa')||'').trim()!==wilayahLama.desa||String(fd.get('kecamatan')||'').trim()!==wilayahLama.kecamatan||String(fd.get('kabupaten')||'').trim()!==wilayahLama.kabupaten;
+      if(alamatBaru && alamatBaru!==alamatLama){
+        if(wilayahBerubah){
+          if(!$('kabupaten').dataset.kode||!$('kecamatan').dataset.kode||!$('desa').dataset.kode) throw new Error('Jika mengubah Desa, Kecamatan, atau Kabupaten/Kota, pilih wilayah dari daftar.');
+          patch.domisili_provinsi_id=$('kabupaten').dataset.provinsiId||null;
+          patch.domisili_kabupaten_id=$('kabupaten').dataset.kode;
+          patch.domisili_kecamatan_id=$('kecamatan').dataset.kode;
+          patch.domisili_desa_id=$('desa').dataset.kode;
+        }
+        patch.alamat=alamatBaru;
+        patch.domisili_dusun=String(fd.get('dusun')||'').trim()||null;
+        patch.domisili_dusun_id=null;
       }
       if(Object.prototype.hasOwnProperty.call(patch,'tempat_lahir')) patch.tempat_lahir_id=null;
       if(Object.prototype.hasOwnProperty.call(patch,'rayon') || Object.prototype.hasOwnProperty.call(patch,'sub_rayon')){patch.rayon_iksass_id=null;patch.sub_rayon_iksass_id=null;}
