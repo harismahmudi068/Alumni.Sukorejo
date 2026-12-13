@@ -39,11 +39,19 @@ function kirimForm(aksi) {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const tombol = form.querySelector('button');
+    const teksAwal = tombol.textContent;
     tombol.disabled = true;
+    tombol.classList.add('sedang-memuat');
+    tombol.setAttribute('aria-busy', 'true');
     $('pesan').textContent = 'Memproses...';
     try { await aksi(); }
     catch (err) { if ($('pesan')) $('pesan').textContent = 'Gagal: ' + err.message; }
-    tombol.disabled = false;
+    finally {
+      tombol.disabled = false;
+      tombol.classList.remove('sedang-memuat');
+      tombol.removeAttribute('aria-busy');
+      if (tombol.isConnected) tombol.textContent = teksAwal;
+    }
   };
 }
 
@@ -397,7 +405,7 @@ function pasangKalenderTanggal(id) {
 }
 
 function daftar() {
-  tampil('Pendaftaran IKSASS Sub Rayon Jelbuk', 'Lengkapi data diri Anda',
+  tampil('Pendataan anggota', 'Lengkapi data diri Anda',
     `<form class="kartu">
      <h2>Data diri</h2>
      ${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
@@ -460,7 +468,7 @@ async function admin() {
   const { data: { session } } = await db.auth.getSession();
   if (location.hash !== '#admin') return;
   if (!session) {
-    tampil('Masuk Admin', 'Khusus pengurus',
+    tampil('Selamat datang, silahkan masukkan username dan kata sandi Anda.', 'Khusus pengurus IKSASS',
       `<form class="kartu">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
        <button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
     return kirimForm(async () => {
