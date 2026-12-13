@@ -700,3 +700,31 @@ body.halaman-dashboard main>.kartu{background:rgba(255,255,255,.95);backdrop-fil
   body.halaman-dashboard{background-attachment:scroll}
   .preview-latar-admin{max-height:150px}
 }
+
+
+/* Pratinjau foto latar: gestur cubit, zoom dan geser */
+.stage-latar-admin{
+  position:relative;width:100%;height:220px;overflow:hidden;border-radius:12px;
+  background:#e5ece8;display:flex;align-items:center;justify-content:center;
+  touch-action:none;cursor:grab;
+}
+.stage-latar-admin:active{cursor:grabbing}
+.stage-latar-admin .preview-latar-admin{
+  width:100%;height:100%;max-height:none;object-fit:contain;border-radius:0;
+  user-select:none;-webkit-user-drag:none;pointer-events:none;transform-origin:center center;
+}
+.kontrol-latar-admin{display:flex;justify-content:center;gap:9px}
+.kontrol-latar-admin button{
+  min-width:44px;min-height:40px;padding:6px 14px;border:1px solid #b8c9bf;
+  border-radius:10px;background:#fff;color:var(--hijau);font:inherit;font-weight:800;
+}
+.dashboard-admin-link{
+  display:flex;align-items:center;justify-content:center;width:max-content;max-width:100%;
+  min-height:48px;margin:18px auto 0;padding:0 22px;border:2px solid #fff;
+  border-radius:14px;background:#f4c542;color:#173323;font-size:15px;
+  font-weight:900;text-decoration:none;box-shadow:0 5px 18px rgba(0,0,0,.35);
+}
+.dashboard-admin-link:hover,.dashboard-admin-link:focus-visible{
+  background:#ffe17a;color:#10291d;box-shadow:0 0 0 4px rgba(255,255,255,.3),0 7px 22px rgba(0,0,0,.4);
+}
+@media(max-width:700px){.stage-latar-admin{height:190px}}
