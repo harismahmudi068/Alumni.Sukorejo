@@ -521,7 +521,7 @@ function daftar() {
 }
 
 function pasangLatarDashboard() {
-  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar.webp');
+  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar-dashboard');
   if (!data?.publicUrl) return;
   const img = new Image();
   img.onload = () => document.body.style.setProperty('--dashboard-bg', `url("${data.publicUrl}?v=${Date.now()}")`);
@@ -543,6 +543,11 @@ function pasangPengelolaLatarDashboard() {
   let objectUrl = null, selectedFile = null, zoom = 1, offsetX = 0, offsetY = 0;
   const pointers = new Map();
   let drag = null, pinch = null;
+  const ratio = Math.max(0.35,Math.min(2.5,window.innerWidth/window.innerHeight));
+  stage.style.aspectRatio = String(ratio);
+  stage.style.width = Math.min(stage.parentElement.clientWidth || 600, 300*ratio) + 'px';
+  stage.style.maxWidth = '100%';
+  stage.style.height = 'auto';
   const controls = form.parentElement.querySelector('.kontrol-latar-admin');
   const setEditing = enabled => {
     stage.classList.toggle('bisa-edit-latar', enabled);
