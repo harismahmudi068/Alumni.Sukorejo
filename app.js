@@ -8,7 +8,7 @@ const fotoUrl = (p) => `${URL_DB}/storage/v1/object/public/foto/${esc(p)}`;
 const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
 const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
 const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
-const formatAlamat = (s) => String(s||'').split(',').map(x=>x.trim()).filter(Boolean).slice(-3).join(', ') || '—';
+const formatAlamat = (s) => String(s||'').split(',').map(x=>x.trim()).filter(Boolean).join('\n') || '—';
 
 function tampil(judul, sub, isi, lebar) {
   const tombolBeranda = judul === 'Alumni Sukorejo' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
@@ -230,8 +230,14 @@ function abrirEditorAlumni(a, modo='admin') {
         if(error) throw error;if(!data?.success) throw new Error(data?.message||'Verifikasi gagal atau data sudah berubah.');
       }
       if(patch.foto_path && a.foto_path) await db.storage.from('foto').remove([a.foto_path]).catch(()=>{});
-      msg.textContent='Perubahan berhasil disimpan.';
-      setTimeout(()=>{dlg.close();if(modo==='admin')admin();else cari();},650);
+      dlg.close();dlg.remove();
+      if(modo==='admin') await admin();
+      else {
+        const namaTerbaru=String(patch.nama ?? a.nama);
+        cari();
+        $('nama').value=namaTerbaru;
+        $('nama').form.requestSubmit();
+      }
     }catch(err){
       if(fotoBaru) await db.storage.from('foto').remove([fotoBaru]).catch(()=>{});
       msg.textContent='Gagal menyimpan: '+err.message;
