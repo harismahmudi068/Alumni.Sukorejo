@@ -2,13 +2,15 @@ const URL_DB = 'https://wyxpvhhopqqegbdghcmn.supabase.co';
 // Kunci publishable aman di kode; data dilindungi aturan akses (RLS) di database.
 const db = supabase.createClient(URL_DB, 'sb_publishable_wvE7FVi2fIMYoKz-pE6f1A_E6HMNK_v');
 const app = document.getElementById('app');
+let pageController = new AbortController();
+const wilayahCache = new Map();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fotoUrl = (p) => `${URL_DB}/storage/v1/object/public/foto/${esc(p)}`;
 const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
 const normalisasiNomorWA = s => { let d=String(s||'').replace(/\D/g,''); if(d.startsWith('62')) d=d.slice(2); if(d.startsWith('0')) d=d.slice(1); return d; };
 const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
-const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
+const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
 const dataAlamat = (s, a = {}) => {
   const bagian=String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
   const bersihkanKabupaten = v => String(v||'').replace(/^(kabupaten|kota)\s+/i,'').trim();
@@ -28,6 +30,8 @@ const daftarAsrama = a => {
 
 function tampil(judul, sub, isi, lebar) {
   const tombolBeranda = judul === 'Alumni Sukorejo' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
+  pageController.abort();
+  pageController = new AbortController();
   app.innerHTML = `<header>${tombolBeranda}<h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
   scrollTo(0, 0);
 }
@@ -51,25 +55,33 @@ function kirimForm(aksi) {
 
 // Data wilayah dibaca langsung dari tabel referensi Supabase; setiap tingkat dimuat sesuai pilihan induknya.
 async function ambilWilayah(tabel, kolomInduk, idInduk, kolomTambahan = '') {
-  let q = db.from(tabel).select(kolomTambahan ? 'id,nama,' + kolomTambahan : 'id,nama').order('nama');
-  if (kolomInduk && idInduk) q = q.eq(kolomInduk, idInduk);
-  else if (kolomInduk) return [];
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data || []).map(x => ({...x, code:x.id, label:x.nama}));
+  if (kolomInduk && !idInduk) return [];
+  const key=JSON.stringify([tabel,kolomInduk||'',idInduk||'',kolomTambahan||'']);
+  if(wilayahCache.has(key)) return wilayahCache.get(key);
+  const request=(async()=>{
+    let q = db.from(tabel).select(kolomTambahan ? 'id,nama,' + kolomTambahan : 'id,nama').order('nama');
+    if (kolomInduk) q = q.eq(kolomInduk, idInduk);
+    const { data, error } = await q;
+    if (error) throw error;
+    return (data || []).map(x => ({...x, code:x.id, label:x.nama}));
+  })();
+  wilayahCache.set(key,request);
+  try{return await request;}catch(error){wilayahCache.delete(key);throw error;}
 }
 function combo(id, label, placeholder = 'Ketik untuk mencari...') {
   return `<label>${label}<div class="combo"><input id="${id}" name="${id}" autocomplete="off" placeholder="${placeholder}" required><div class="combo-list" id="${id}_opsi" hidden></div></div></label>`;
 }
-function pasangCombo(id, ambil, pilih) {
+function pasangCombo(id, ambil, pilih, signal = pageController.signal) {
   const el = $(id), box = $(id + '_opsi');
   if (!el || !box) return;
-  let hasil = [];
+  let hasil = [], renderSeq=0;
   const render = async () => {
+    const seq=++renderSeq;
     const q = el.value.trim().toLocaleLowerCase('id');
     try {
       const items = await ambil();
-      const nilai = x => String(x.label || x.name || x).toLocaleLowerCase('id').replace(/\\s+/g,' ').trim();
+      if(seq!==renderSeq || !el.isConnected) return;
+      const nilai = x => String(x.label || x.name || x).toLocaleLowerCase('id').replace(/\s+/g,' ').trim();
       const jarak = (a,b) => {
         const prev=Array.from({length:b.length+1},(_,i)=>i);
         for(let i=1;i<=a.length;i++){let kiri=prev[0];prev[0]=i;for(let j=1;j<=b.length;j++){const atas=prev[j];prev[j]=Math.min(prev[j]+1,prev[j-1]+1,kiri+(a[i-1]===b[j-1]?0:1));kiri=atas;}}
@@ -87,7 +99,7 @@ function pasangCombo(id, ambil, pilih) {
     el.value = v; box.hidden = true; el.dataset.kode = x.code || x.id || ''; el.dataset.provinsiId = x.provinsi_id || ''; el.dataset.indukId = x.rayon_id || '';
     if (pilih) pilih(x);
   });
-  document.addEventListener('click', e => { if (!el.parentElement.contains(e.target)) box.hidden = true; });
+  document.addEventListener('click', e => { if (!el.parentElement.contains(e.target)) box.hidden = true; }, {signal});
 }
 function pasangWilayah() {
   pasangCombo('tempat_lahir', () => ambilWilayah('wilayah_kabupaten'));
@@ -164,19 +176,19 @@ function salinNomor(no, tombol) {
 
 
 
-async function pasangAlamatEditor(a){
+async function pasangAlamatEditor(a, signal = pageController.signal){
   let kab=null,kec=null,desa=null;
   const isiAwal=String(a.alamat||'').split(',').map(x=>x.trim()).filter(Boolean);
   const awal={dusun:isiAwal.length>=4?isiAwal[isiAwal.length-4]:'',desa:isiAwal.length>=3?isiAwal[isiAwal.length-3]:'',kecamatan:isiAwal.length>=2?isiAwal[isiAwal.length-2]:'',kabupaten:isiAwal.length?isiAwal[isiAwal.length-1]:''};
-  const setAwal=async(tabel,id,el,induk)=>{if(!id)return null;const {data,error}=await db.from(tabel).select('*').eq('id',id).maybeSingle();if(error||!data)return null;el.value=data.nama;el.dataset.kode=data.id;el.dataset.provinsiId=data.provinsi_id||'';el.dataset.indukId=induk||'';return data;};
+  const setAwal=async(tabel,id,el,induk)=>{if(!id)return null;const {data,error}=await db.from(tabel).select('id,nama,provinsi_id').eq('id',id).maybeSingle();if(error||!data)return null;el.value=data.nama;el.dataset.kode=data.id;el.dataset.provinsiId=data.provinsi_id||'';el.dataset.indukId=induk||'';return data;};
   kab=await setAwal('wilayah_kabupaten',a.domisili_kabupaten_id,$('kabupaten'));
   kec=await setAwal('wilayah_kecamatan',a.domisili_kecamatan_id,$('kecamatan'),kab?.id);
   desa=await setAwal('wilayah_desa',a.domisili_desa_id,$('desa'),kec?.id);
   $('dusun').value=a.domisili_dusun||awal.dusun;
   if(!kab)$('kabupaten').value=awal.kabupaten;if(!kec)$('kecamatan').value=awal.kecamatan;if(!desa)$('desa').value=awal.desa;
-  pasangCombo('kabupaten',()=>ambilWilayah('wilayah_kabupaten',null,null,'provinsi_id'),x=>{kab=x;kec=null;desa=null;for(const id of ['kecamatan','desa']){$(id).value='';$(id).dataset.kode='';}});
-  pasangCombo('kecamatan',()=>ambilWilayah('wilayah_kecamatan','kabupaten_id',kab?.id),x=>{kec=x;desa=null;$('desa').value='';$('desa').dataset.kode='';});
-  pasangCombo('desa',()=>ambilWilayah('wilayah_desa','kecamatan_id',kec?.id));
+  pasangCombo('kabupaten',()=>ambilWilayah('wilayah_kabupaten',null,null,'provinsi_id'),x=>{kab=x;kec=null;desa=null;for(const id of ['kecamatan','desa']){$(id).value='';$(id).dataset.kode='';}},signal);
+  pasangCombo('kecamatan',()=>ambilWilayah('wilayah_kecamatan','kabupaten_id',kab?.id),x=>{kec=x;desa=null;$('desa').value='';$('desa').dataset.kode='';},signal);
+  pasangCombo('desa',()=>ambilWilayah('wilayah_desa','kecamatan_id',kec?.id),signal);
 }
 
 function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
@@ -202,6 +214,8 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   document.getElementById('editor-alumni')?.remove();
   document.body.insertAdjacentHTML('beforeend',html);
   const dlg=document.getElementById('editor-alumni'),form=document.getElementById('form-editor');
+  const editorController=new AbortController();
+  dlg.addEventListener('close',()=>editorController.abort(),{once:true});
   const ubah=$('editor-ubah');
   const editable=[...form.querySelectorAll('input,textarea')];
   editable.forEach(x=>x.disabled=true);
@@ -210,8 +224,8 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   form.addEventListener('input',()=>{if(modeEdit){dirty=true;ubah.textContent='Simpan';}});
   form.addEventListener('change',()=>{if(modeEdit){dirty=true;ubah.textContent='Simpan';}});
   dlg.showModal();
-  pasangAlamatEditor(a);
-  const waInput=form.querySelector('[name="whatsapp"]');waInput.addEventListener('input',()=>{const d=waInput.value.replace(/\\D/g,'').slice(0,15);waInput.value=d.replace(/^(\\d{4})(\\d{0,4})(\\d*)$/,(_,x,y,z)=>[x,y,z].filter(Boolean).join('-'));});
+  pasangAlamatEditor(a,editorController.signal);
+  const waInput=form.querySelector('[name="whatsapp"]');waInput.addEventListener('input',()=>{const d=waInput.value.replace(/\D/g,'').slice(0,15);waInput.value=d.replace(/^(\d{4})(\d{0,4})(\d*)$/,(_,x,y,z)=>[x,y,z].filter(Boolean).join('-'));});
   document.getElementById('tutup-editor').onclick=()=>dlg.close();
   form.onsubmit=async e=>{
     e.preventDefault();
@@ -363,7 +377,7 @@ function pasangTahun(id) {
   el.addEventListener('click',()=>{popup.hidden=!popup.hidden;if(!popup.hidden){cari.value='';filter();cari.focus();}});
   cari.addEventListener('input',filter);
   grid.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;el.value=b.dataset.year;el.dispatchEvent(new Event('change',{bubbles:true}));tutup();});
-  document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))tutup();});
+  document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))tutup();},{signal:pageController.signal});
 }
 function kalenderTanggal(id, label) {
   const sekarang=new Date().getFullYear();
@@ -415,7 +429,7 @@ function pasangKalenderTanggal(id) {
   bulanOpsi.addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(!b)return;bulanTerpilih=+b.dataset.month;tutupPanel();render();});
   tahunOpsi.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;tahunTerpilih=+b.dataset.year;if(tahunTerpilih===sekarang.getFullYear()&&bulanTerpilih>sekarang.getMonth())bulanTerpilih=sekarang.getMonth();tutupPanel();render();});
   hari.addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(!b||b.disabled)return;el.value=b.dataset.date;const d=new Date(el.value+'T00:00:00');tampilEl.value=new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d);el.dispatchEvent(new Event('change',{bubbles:true}));popup.hidden=true;});
-  document.addEventListener('click',e=>{if(!tampilEl.parentElement.contains(e.target))popup.hidden=true;});
+  document.addEventListener('click',e=>{if(!tampilEl.parentElement.contains(e.target))popup.hidden=true;},{signal:pageController.signal});
 }
 
 function daftar() {
@@ -445,7 +459,7 @@ function daftar() {
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
   tambahAsrama(); $('tambah-asrama').onclick = () => tambahAsrama();
   const wa=$('whatsapp');
-  wa.addEventListener('input',()=>{const digits=wa.value.replace(/\\D/g,'').slice(0,15);wa.value=digits.replace(/^(\\d{4})(\\d{0,4})(\\d*)$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'));});
+  wa.addEventListener('input',()=>{const digits=wa.value.replace(/\D/g,'').slice(0,15);wa.value=digits.replace(/^(\d{4})(\d{0,4})(\d*)$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'));});
   pasangWilayah(); pasangKalenderTanggal('tanggal_lahir'); pasangTahun('tahun_mondok'); pasangTahun('tahun_berhenti');
   kirimForm(async () => {
     const d = Object.fromEntries(new FormData(app.querySelector('form')));
@@ -520,7 +534,7 @@ async function admin() {
   const cek = await db.rpc('is_admin');
   let semua = [], error = cek.error;
   for (let i = 0; !error && cek.data; i += 1000) {
-    const r = await db.from('alumni').select('*').order('nama').order('id').range(i, i + 999);
+    const r = await db.from('alumni').select('id,nama,alamat,whatsapp,foto_path').order('nama').order('id').range(i, i + 999);
     error = r.error; semua = semua.concat(r.data || []);
     if (!r.data || r.data.length < 1000) break;
   }
@@ -539,9 +553,15 @@ async function admin() {
       <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td>${esc(formatNomor(a.whatsapp))}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
   $('q').oninput=saring;saring();
-  const bukaDetailBaris=e=>{
-    const tr=e.target.closest('tr[data-edit-id]');if(!tr)return;
-    const a=semua.find(x=>x.id===tr.dataset.editId);if(a)abrirEditorAlumni(a,'admin');
+  const bukaDetailBaris=async e=>{
+    const tr=e.target.closest('tr[data-edit-id]');if(!tr||tr.dataset.loading)return;
+    tr.dataset.loading='1';tr.style.opacity='.65';
+    try{
+      const {data,error}=await db.from('alumni').select('*').eq('id',tr.dataset.editId).single();
+      if(error) throw error;
+      if(data && location.hash==='#admin') abrirEditorAlumni(data,'admin');
+    }catch(error){alert('Gagal membuka detail alumni: '+error.message);}
+    finally{delete tr.dataset.loading;tr.style.opacity='';}
   };
   $('isi').addEventListener('click',bukaDetailBaris);
   $('isi').addEventListener('keydown',e=>{
