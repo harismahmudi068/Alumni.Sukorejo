@@ -451,3 +451,8 @@ header .admin-logout:active{transform:translateY(1px)}
 @media(max-width:600px){
   header .admin-logout{top:10px;right:12px;width:36px;height:36px}
 }
+
+.admin-wa-cell{display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.admin-wa-cell .salin-wa{display:inline-grid;place-items:center;width:28px;height:28px;padding:5px;border:1px solid #d5e0d9;border-radius:8px;background:#f7faf8;color:var(--hijau);cursor:pointer}
+.admin-wa-cell .salin-wa svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.admin-wa-cell .salin-wa:hover,.admin-wa-cell .salin-wa.tersalin{background:#e1f2e8;border-color:#83b99a;color:#17633d}
