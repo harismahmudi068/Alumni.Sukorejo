@@ -408,6 +408,51 @@ function pasangKalenderTanggal(id) {
   document.addEventListener('click',e=>{if(!tampilEl.parentElement.contains(e.target))popup.hidden=true;},{signal:pageController.signal});
 }
 
+function pasangPratinjauFoto(id='foto') {
+  const el=$(id);
+  if(!el) return;
+  const wadah=document.createElement('section');
+  wadah.className='foto-pratinjau';
+  wadah.hidden=true;
+  wadah.innerHTML=`<div class="foto-pratinjau-judul">Pratinjau foto</div>
+    <div class="foto-kanvas"><img alt="Pratinjau foto yang akan dikirim" draggable="false"></div>
+    <div class="foto-kontrol"><button type="button" data-zoom="out" aria-label="Perkecil foto">−</button><button type="button" data-zoom="reset">Atur ulang</button><button type="button" data-zoom="in" aria-label="Perbesar foto">+</button></div>
+    <p class="foto-petunjuk">Geser foto untuk mengatur posisi. Gunakan tombol + dan − atau cubit layar untuk zoom.</p>`;
+  el.closest('label').insertAdjacentElement('afterend',wadah);
+  const img=wadah.querySelector('img'),kanvas=wadah.querySelector('.foto-kanvas');
+  let url=null,scale=1,x=0,y=0,pointers=new Map(),awal=null,pinch=null;
+  const render=()=>{img.style.transform=`translate(${x}px,${y}px) scale(${scale})`;};
+  const reset=()=>{scale=1;x=0;y=0;render();};
+  const bersih=()=>{if(url){URL.revokeObjectURL(url);url=null;}};
+  el.addEventListener('change',()=>{
+    bersih();reset();
+    const file=el.files?.[0];
+    if(!file){wadah.hidden=true;return;}
+    if(!file.type.startsWith('image/')){wadah.hidden=true;return;}
+    url=URL.createObjectURL(file);img.src=url;wadah.hidden=false;
+  },{signal:pageController.signal});
+  wadah.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',()=>{
+    const z=b.dataset.zoom;
+    if(z==='reset')reset();else{scale=Math.max(1,Math.min(4,scale+(z==='in'?.25:-.25)));if(scale===1){x=0;y=0;}render();}
+  },{signal:pageController.signal}));
+  kanvas.addEventListener('pointerdown',e=>{
+    kanvas.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1)awal={x:e.clientX,y:e.clientY,tx:x,ty:y};
+    if(pointers.size===2){const p=[...pointers.values()];pinch={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),scale};}
+  },{signal:pageController.signal});
+  kanvas.addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId))return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pointers.size===1&&awal&&scale>1){x=awal.tx+(e.clientX-awal.x);y=awal.ty+(e.clientY-awal.y);render();}
+    if(pointers.size===2&&pinch){const p=[...pointers.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);scale=Math.max(1,Math.min(4,pinch.scale*d/Math.max(1,pinch.distance)));if(scale===1){x=0;y=0;}render();}
+  },{signal:pageController.signal});
+  const lepas=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)awal=null;};
+  kanvas.addEventListener('pointerup',lepas,{signal:pageController.signal});
+  kanvas.addEventListener('pointercancel',lepas,{signal:pageController.signal});
+  kanvas.addEventListener('wheel',e=>{e.preventDefault();scale=Math.max(1,Math.min(4,scale+(e.deltaY<0?.15:-.15)));if(scale===1){x=0;y=0;}render();},{passive:false,signal:pageController.signal});
+  pageController.signal.addEventListener('abort',bersih,{once:true});
+}
+
 function daftar() {
   tampil('Pendataan anggota', 'Lengkapi data diri Anda',
     `<form class="kartu">
@@ -429,7 +474,7 @@ function daftar() {
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
   const wa=$('whatsapp');
   wa.addEventListener('input',()=>{const digits=wa.value.replace(/\D/g,'').slice(0,15);wa.value=digits.replace(/^(\d{4})(\d{0,4})(\d*)$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'));});
-   pasangWilayah(); pasangKalenderTanggal('tanggal_lahir'); pasangTahun('tahun_berhenti');
+   pasangWilayah(); pasangKalenderTanggal('tanggal_lahir'); pasangTahun('tahun_berhenti'); pasangPratinjauFoto('foto');
   kirimForm(async () => {
     const d = Object.fromEntries(new FormData(app.querySelector('form')));
     for (const k in d) if (typeof d[k] === 'string') d[k] = d[k].trim();
