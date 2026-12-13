@@ -119,7 +119,7 @@ function abrirEditorAlumni(a, modo='admin') {
     <form id="form-editor"><h2 style="margin-top:0">Perbaiki Data Alumni</h2>
     <p class="pesan">Ubah hanya bagian yang perlu diperbaiki. Kolom yang tidak berubah tidak akan dikirim ulang.</p>
     ${a.foto_path ? `<img src="${fotoUrl(a.foto_path)}" alt="Foto alumni" style="width:100px;height:150px;object-fit:cover;border-radius:8px">` : ''}
-    ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(a[k] ?? '')}" ${k==='nama'?'required minlength="3" maxlength="120"':''}></label>`).join('')}
+    ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(a[k] ?? '')}" required ${k==='nama'?'minlength="3" maxlength="120"':''}></label>`).join('')}
     <label>Riwayat asrama (satu nama per baris)<textarea name="riwayat_asrama" rows="3">${esc(riwayat)}</textarea></label>
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
     ${modo==='cari' ? `<label>Konfirmasi nomor WhatsApp lama<input name="whatsapp_lama" type="tel" required placeholder="Masukkan nomor yang terdaftar saat ini"></label>` : ''}
@@ -157,12 +157,12 @@ function abrirEditorAlumni(a, modo='admin') {
       const waBaru=patch.whatsapp ?? nomor(String(a.whatsapp||''));
       if(!/^0\d{8,14}$/.test(waBaru)) throw new Error('Nomor WhatsApp tidak valid.');
       if((patch.tahun_berhenti ?? a.tahun_berhenti)<(patch.tahun_mondok ?? a.tahun_mondok)) throw new Error('Tahun berhenti tidak boleh lebih awal dari tahun mondok.');
-      if(patch.alamat){
+      if(Object.prototype.hasOwnProperty.call(patch,'alamat')){
         patch.domisili_provinsi_id=null;patch.domisili_kabupaten_id=null;patch.domisili_kecamatan_id=null;
         patch.domisili_desa_id=null;patch.domisili_dusun_id=null;patch.domisili_dusun=null;
       }
-      if(patch.tempat_lahir) patch.tempat_lahir_id=null;
-      if(patch.rayon || patch.sub_rayon){patch.rayon_iksass_id=null;patch.sub_rayon_iksass_id=null;}
+      if(Object.prototype.hasOwnProperty.call(patch,'tempat_lahir')) patch.tempat_lahir_id=null;
+      if(Object.prototype.hasOwnProperty.call(patch,'rayon') || Object.prototype.hasOwnProperty.call(patch,'sub_rayon')){patch.rayon_iksass_id=null;patch.sub_rayon_iksass_id=null;}
       const file=fd.get('foto');
       if(file && file.size){
         if(!file.type.startsWith('image/')) throw new Error('File foto harus berupa gambar.');
