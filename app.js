@@ -215,7 +215,7 @@ function pasangKalenderTanggal(id) {
   const filter=(container,cari,kosong)=>{const q=cari.value.trim().toLocaleLowerCase('id');let ada=0;container.querySelectorAll('button').forEach(b=>{const cocok=b.textContent.toLocaleLowerCase('id').includes(q);b.hidden=!cocok;if(cocok)ada++;});kosong.hidden=ada>0;};
   const bukaPanel=(panel,lain,cari)=>{lain.hidden=true;panel.hidden=!panel.hidden;if(!panel.hidden){cari.value='';cari.dispatchEvent(new Event('input'));cari.focus();}};
   el.addEventListener('click',()=>{
-    if(popup.hidden){const valid=/^\d{4}-\\d{2}-\\d{2}$/.test(el.value),d=valid?new Date(el.value+'T00:00:00'):sekarang;bulanTerpilih=d.getMonth();tahunTerpilih=d.getFullYear();tutupPanel();render();popup.hidden=false;}else popup.hidden=true;
+    if(popup.hidden){const valid=/^\d{4}-\d{2}-\d{2}$/.test(el.value),d=valid?new Date(el.value+'T00:00:00'):sekarang;bulanTerpilih=d.getMonth();tahunTerpilih=d.getFullYear();tutupPanel();render();popup.hidden=false;}else popup.hidden=true;
   });
   bulanBtn.addEventListener('click',()=>bukaPanel(bulanPanel,tahunPanel,bulanCari));tahunBtn.addEventListener('click',()=>bukaPanel(tahunPanel,bulanPanel,tahunCari));
   bulanCari.addEventListener('input',()=>filter(bulanOpsi,bulanCari,$(id+'_bulan_kosong')));tahunCari.addEventListener('input',()=>filter(tahunOpsi,tahunCari,$(id+'_tahun_kosong')));
