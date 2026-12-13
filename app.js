@@ -537,7 +537,7 @@ async function admin() {
   const cek = await db.rpc('is_admin');
   let semua = [], error = cek.error;
   for (let i = 0; !error && cek.data; i += 1000) {
-    const r = await db.from('alumni').select('id,nama,alamat,whatsapp,foto_path').order('nama').order('id').range(i, i + 999);
+    const r = await db.from('alumni').select('id,nama,alamat,whatsapp,foto_path,rayon,sub_rayon').order('nama').order('id').range(i, i + 999);
     error = r.error; semua = semua.concat(r.data || []);
     if (!r.data || r.data.length < 1000) break;
   }
@@ -547,15 +547,25 @@ async function admin() {
     return pasangKeluar();
   }
   tampil('Data Alumni', `Total ${semua.length} alumni`,
-    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni"></div><p class="petunjuk-cari">Tekan nama alumni untuk melihat detail.</p>
+    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama atau alamat"><select id="filter-rayon" aria-label="Filter Rayon"><option value="">Semua Rayon</option></select><select id="filter-sub-rayon" aria-label="Filter Sub Rayon" disabled><option value="">Semua Sub Rayon</option></select></div><p class="petunjuk-cari">Pilih Rayon untuk menyaring Sub Rayon. Filter dapat digabung dengan pencarian nama atau alamat. Tekan nama alumni untuk melihat detail.</p>
      <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
+  const rayonUnik=[...new Set(semua.map(a=>String(a.rayon||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  $('filter-rayon').insertAdjacentHTML('beforeend',rayonUnik.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join(''));
+  const subPerRayon=rayon=>[...new Set(semua.filter(a=>!rayon||String(a.rayon||'').trim()===rayon).map(a=>String(a.sub_rayon||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+  const perbaruiSubRayon=()=>{
+    const rayon=$('filter-rayon').value,sub=$('filter-sub-rayon'),sebelumnya=sub.value;
+    const daftar=subPerRayon(rayon);
+    sub.innerHTML='<option value="">Semua Sub Rayon</option>'+daftar.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    sub.disabled=!rayon||!daftar.length;
+    if(daftar.includes(sebelumnya))sub.value=sebelumnya;
+  };
   const saring = () => {
-    const q = $('q').value.toLocaleLowerCase('id');
-    const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
+    const q = $('q').value.toLocaleLowerCase('id'),rayon=$('filter-rayon').value,subRayon=$('filter-sub-rayon').value;
+    const hasil=semua.filter(a=>(!rayon||String(a.rayon||'').trim()===rayon)&&(!subRayon||String(a.sub_rayon||'').trim()===subRayon)&&((a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q)));
     $('isi').innerHTML = hasil.map(a => `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
       <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td><span class="admin-wa-cell">${a.whatsapp?`<a class="wa-langsung" href="https://wa.me/${esc(nomor(a.whatsapp).replace(/^0/,'62'))}" target="_blank" rel="noopener noreferrer" data-wa-link aria-label="Buka WhatsApp ${esc(a.nama)}">${esc(formatNomor(a.whatsapp))}</a><button type="button" class="salin-wa" data-copy-wa="${esc(a.whatsapp)}" aria-label="Salin nomor WhatsApp ${esc(a.nama)}" title="Salin nomor WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>`:'—'}</span></td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
-  $('q').oninput=saring;saring();
+  $('q').oninput=saring;$('filter-rayon').onchange=()=>{perbaruiSubRayon();saring();};$('filter-sub-rayon').onchange=saring;perbaruiSubRayon();saring();
   $('isi').addEventListener('click',async e=>{
     const tombol=e.target.closest('[data-copy-wa]');if(!tombol)return;
     e.stopPropagation();const nomorSalin=nomor(String(tombol.dataset.copyWa || '')).replace(/^0/, '');
