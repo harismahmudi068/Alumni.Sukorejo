@@ -193,7 +193,8 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
     <h3 class="editor-section-title">Alamat</h3><div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}<label>Dusun (opsional)<input id="dusun" name="dusun" autocomplete="off"></label></div>
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
     <p class="pesan" id="editor-pesan" role="status"></p>
-    <div class="editor-actions">${modo==='admin' ? '<button class="btn garis" id="editor-hapus" type="button" style="border-color:#b42318;color:#b42318">Hapus alumni</button>' : ''}<button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
+    ${modo==='admin' ? '<div class="editor-delete-row"><button class="btn garis" id="editor-hapus" type="button">Hapus alumni</button></div>' : ''}
+    </div><div class="editor-actions"><button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
     </form></dialog>`;
   document.getElementById('editor-alumni')?.remove();
   document.body.insertAdjacentHTML('beforeend',html);
