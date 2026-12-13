@@ -10,7 +10,7 @@ const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [
 const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
 const dataAlamat = (s, a = {}) => {
   const bagian=String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const bersihkanKabupaten = v => String(v||'').replace(/^(kabupaten|kota)\\s+/i,'').trim();
+  const bersihkanKabupaten = v => String(v||'').replace(/^(kabupaten|kota)\s+/i,'').trim();
   return [
     ['Dusun',String(a.domisili_dusun || (bagian.length>=4?bagian[0]:'' )).trim()],
     ['Desa',String(a.desa || (bagian.length>=3?bagian[bagian.length-3]:'' )).trim()],
