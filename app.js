@@ -28,11 +28,12 @@ const daftarAsrama = a => {
   return daftar.length?daftar.map(n=>'<span class="asrama-item">'+esc(n)+'</span>').join(''):'—';
 };
 
-function tampil(judul, sub, isi, lebar) {
+function tampil(judul, sub, isi, lebar, adminLogout = false) {
   const tombolBeranda = judul === 'Alumni Sukorejo' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
+  const tombolKeluarAdmin = adminLogout ? `<button class="admin-logout" id="keluar" type="button" aria-label="Keluar" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button>` : '';
   pageController.abort();
   pageController = new AbortController();
-  app.innerHTML = `<header>${tombolBeranda}<h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
+  app.innerHTML = `<header>${tombolBeranda}${tombolKeluarAdmin}<h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
   scrollTo(0, 0);
 }
 const input = (id, label, attr = '') => `<label>${label}<input id="${id}" name="${id}" required ${attr}></label>`;
@@ -531,7 +532,7 @@ async function admin() {
       await admin();
     });
   }
-  const keluar = '<button class="btn garis" id="keluar">Keluar</button>';
+  const keluar = '';
   const pasangKeluar = () => { $('keluar').onclick = async () => { await db.auth.signOut(); admin(); }; };
   const cek = await db.rpc('is_admin');
   let semua = [], error = cek.error;
@@ -542,12 +543,12 @@ async function admin() {
   }
   if (location.hash !== '#admin') return;
   if (error || !cek.data) {
-    tampil('Tidak bisa membuka data', error ? esc(error.message) : 'Akun ini belum terdaftar sebagai admin', keluar);
+    tampil('Tidak bisa membuka data', error ? esc(error.message) : 'Akun ini belum terdaftar sebagai admin', '', false, true);
     return pasangKeluar();
   }
   tampil('Data Alumni', `Total ${semua.length} alumni`,
     `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni"></div><p class="petunjuk-cari">Tekan nama alumni untuk melihat detail.</p>
-     <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
+     <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
   const saring = () => {
     const q = $('q').value.toLocaleLowerCase('id');
     const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
