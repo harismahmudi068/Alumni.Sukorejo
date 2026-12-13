@@ -159,77 +159,11 @@ function konfirmasiSimpan() {
   });
 }
 
-function konfirmasiHapusAlumni(daftar) {
-  return new Promise(resolve => {
-    document.getElementById('konfirmasi-hapus-alumni')?.remove();
-    const jumlah=daftar.length;
-    const nama=daftar.slice(0,4).map(a=>esc(a.nama)).join(', ');
-    const tambahan=jumlah>4?'<br>dan '+(jumlah-4)+' alumni lainnya.':'';
-    document.body.insertAdjacentHTML('beforeend', `<dialog id="konfirmasi-hapus-alumni" class="confirm-dialog confirm-delete-dialog" aria-labelledby="konfirmasi-hapus-judul"><div class="confirm-icon confirm-delete-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m3 0-1 14H7L6 7m4 4v6m4-6v6"/></svg></div><h2 id="konfirmasi-hapus-judul">Hapus ${jumlah} data alumni?</h2><p>Data berikut beserta foto profilnya akan dihapus permanen dari aplikasi dan Supabase Storage:</p><div class="daftar-konfirmasi-hapus">${nama}${tambahan}</div><p class="peringatan-hapus">Tindakan ini tidak dapat dibatalkan.</p><div class="confirm-actions"><button type="button" class="btn garis" id="konfirmasi-hapus-batal">Batal</button><button type="button" class="btn btn-hapus" id="konfirmasi-hapus-ok">Ya, hapus data</button></div></dialog>`);
-    const dlg=$('konfirmasi-hapus-alumni');
-    const selesai=nilai=>{dlg.close();dlg.remove();resolve(nilai);};
-    $('konfirmasi-hapus-batal').onclick=()=>selesai(false);
-    $('konfirmasi-hapus-ok').onclick=()=>selesai(true);
-    dlg.addEventListener('cancel',e=>{e.preventDefault();selesai(false);},{once:true});
-    dlg.showModal();
-  });
-}
-
-async function hapusAlumniBatch(daftar) {
-  if(!Array.isArray(daftar)||!daftar.length) throw new Error('Pilih minimal satu alumni.');
-  if(daftar.some(a=>String(a.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi')) throw new Error('Haris Mahmudi dilindungi dan tidak dapat dihapus.');
-  const ids=daftar.map(a=>a.id);
-  const dataAwal=await db.from('alumni').select('*').in('id',ids);
-  if(dataAwal.error) throw new Error('Data alumni gagal diperiksa: '+dataAwal.error.message);
-  if((dataAwal.data||[]).length!==ids.length) throw new Error('Sebagian data alumni sudah tidak tersedia. Muat ulang halaman.');
-  const paths=[...new Set(dataAwal.data.map(a=>a.foto_path).filter(Boolean))];
-  const cadangan=[];
-  for(const path of paths){
-    const hasil=await db.storage.from('foto').download(path);
-    if(hasil.error) throw new Error('Foto '+path+' tidak dapat diamankan. Tidak ada data yang dihapus: '+hasil.error.message);
-    cadangan.push({path,blob:hasil.data});
-  }
-  let pathsAman=paths;
-  if(paths.length){
-    const pemakai=await db.from('alumni').select('id,foto_path').in('foto_path',paths);
-    if(pemakai.error) throw new Error('Tidak dapat memeriksa penggunaan foto: '+pemakai.error.message);
-    const idsTerpilih=new Set(ids);
-    const dipakaiLain=new Set((pemakai.data||[]).filter(x=>!idsTerpilih.has(x.id)).map(x=>x.foto_path));
-    pathsAman=paths.filter(path=>!dipakaiLain.has(path));
-  }
-  let fotoDihapus=false;
-  try{
-    if(pathsAman.length){
-      const hapusFoto=await db.storage.from('foto').remove(pathsAman);
-      if(hapusFoto.error) throw new Error('Foto gagal dihapus. Data alumni tetap dipertahankan: '+hapusFoto.error.message);
-      fotoDihapus=true;
-    }
-    const hasilHapus=await db.from('alumni').delete().in('id',ids).select('id');
-    if(hasilHapus.error) throw hasilHapus.error;
-    if((hasilHapus.data||[]).length!==ids.length){
-      const pulihData=await db.from('alumni').upsert(dataAwal.data,{onConflict:'id'});
-      if(pulihData.error) throw new Error('Sebagian data terhapus dan pemulihan database gagal: '+pulihData.error.message);
-      throw new Error('Sebagian data tidak terhapus. Data yang sempat terhapus telah dipulihkan.');
-    }
-    return {jumlah:hasilHapus.data.length,foto:pathsAman.length};
-  }catch(error){
-    if(fotoDihapus){
-      const gagalPulih=[];
-      for(const item of cadangan.filter(x=>pathsAman.includes(x.path))){
-        const pulih=await db.storage.from('foto').upload(item.path,item.blob,{upsert:true,contentType:'image/jpeg'});
-        if(pulih.error)gagalPulih.push(item.path+': '+pulih.error.message);
-      }
-      if(gagalPulih.length)throw new Error(error.message+' Foto cadangan gagal dipulihkan: '+gagalPulih.join('; '));
-    }
-    throw error;
-  }
-}
-
 function salinNomor(no, tombol) {
   const hasil = nomor(String(no || '')).replace(/^0/, '');
   navigator.clipboard.writeText(hasil).then(() => {
     const lama = tombol.textContent; tombol.textContent = 'Tersalin'; setTimeout(() => tombol.textContent = lama, 1200);
-  }).catch(() => console.warn('Tidak dapat menyalin nomor.'));
+  }).catch(() => alert('Tidak dapat menyalin nomor.'));
 }
 
 
@@ -280,12 +214,27 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   document.getElementById('tutup-editor').onclick=()=>dlg.close();
   const tombolHapus=$('editor-hapus');
   if(tombolHapus) tombolHapus.onclick=async()=>{
-    if(String(a.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi'){ $('editor-pesan').textContent='Data Haris Mahmudi dilindungi dan tidak dapat dihapus.';return; }
-    if(!await konfirmasiHapusAlumni([a]))return;
+    if(!confirm('Hapus data alumni '+a.nama+'? Foto profilnya juga akan dihapus dari penyimpanan. Tindakan ini tidak dapat dibatalkan.'))return;
     tombolHapus.disabled=true;ubah.disabled=true;
     const msg=$('editor-pesan');msg.textContent='Menghapus data dan foto alumni...';
+    let cadanganFoto=null, fotoDihapus=false;
     try{
-      await hapusAlumniBatch([a]);
+      if(a.foto_path){
+        const hasilUnduh=await db.storage.from('foto').download(a.foto_path);
+        if(hasilUnduh.error)throw new Error('Foto tidak dapat diamankan sebelum penghapusan: '+hasilUnduh.error.message);
+        cadanganFoto=hasilUnduh.data;
+        const hapusFoto=await db.storage.from('foto').remove([a.foto_path]);
+        if(hapusFoto.error)throw new Error('Foto gagal dihapus. Data alumni tetap dipertahankan: '+hapusFoto.error.message);
+        fotoDihapus=true;
+      }
+      const hasilHapus=await db.from('alumni').delete().eq('id',a.id).select('id').single();
+      if(hasilHapus.error||!hasilHapus.data){
+        if(fotoDihapus&&cadanganFoto){
+          const pulihkan=await db.storage.from('foto').upload(a.foto_path,cadanganFoto,{upsert:true,contentType:'image/jpeg'});
+          if(pulihkan.error)throw new Error('Data gagal dihapus dan pemulihan foto juga gagal: '+pulihkan.error.message);
+        }
+        throw hasilHapus.error||new Error('Data alumni tidak ditemukan.');
+      }
       dlg.close();dlg.remove();await admin();
     }catch(err){
       msg.textContent='Gagal menghapus: '+err.message;
@@ -757,63 +706,24 @@ async function admin() {
   }
   tampil('Data IKSASS Sub Rayon Jelbuk', `Total ${semua.length} anggota IKSASS Sub Rayon Jelbuk`,
     `<section class="kartu latar-admin"><h2>Foto latar dashboard</h2><p>Ganti foto beranda kapan saja. Foto disimpan di Supabase Storage.</p><div id="stage-latar-dashboard" class="stage-latar-admin"><img id="preview-latar-dashboard" class="preview-latar-admin" alt="Pratinjau foto latar dashboard" draggable="false"></div><div class="kontrol-latar-admin"><button type="button" data-bg-zoom="out" aria-label="Perkecil">−</button><button type="button" data-bg-zoom="in" aria-label="Perbesar">+</button><button type="button" id="reset-bg-zoom">Atur ulang</button></div><form id="form-latar-dashboard"><label>Pilih foto baru<input id="file-latar-dashboard" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" type="submit">Simpan foto latar</button><p class="pesan" id="pesan-latar-dashboard" role="status"></p></form></section><section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Tekan nama untuk melihat detail.</span></p>
-     <div class="aksi-batch-alumni"><label class="pilih-semua-alumni"><input id="pilih-semua-alumni" type="checkbox"> Pilih semua hasil</label><span id="jumlah-dipilih-alumni" aria-live="polite">0 dipilih</span><button type="button" class="btn btn-hapus" id="hapus-batch-alumni" disabled>Hapus yang dipilih</button></div>
-     <div class="geser"><table><thead><tr><th class="kolom-pilih">Pilih</th><th class="kolom-nomor">No.</th><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
+     <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
   document.querySelector('header p').hidden=true;
   pasangPengelolaLatarDashboard();
   document.querySelector('header').insertAdjacentHTML('beforeend', `<section class="ringkasan-admin" aria-label="Ringkasan jumlah anggota IKSASS Sub Rayon Jelbuk"><div class="ringkasan-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg></div><div class="ringkasan-angka"><strong id="jumlah-terfilter">${semua.length.toLocaleString('id-ID')}</strong><span>anggota ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">${semua.length.toLocaleString('id-ID')}</strong><span>total anggota</span></div></section>`);
-  const terpilih=new Set();
   const saring = () => {
-    const q = $('q').value.toLocaleLowerCase('id');
-    const hasil=semua.filter(a=>((a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q)));
+const q = $('q').value.toLocaleLowerCase('id');
+const hasil=semua.filter(a=>((a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q)));
     $('jumlah-terfilter').textContent=hasil.length.toLocaleString('id-ID');
     $('jumlah-total').textContent=semua.length.toLocaleString('id-ID');
-    $('isi').innerHTML = hasil.map((a,i) => {
-      const dilindungi=String(a.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi';
-      return `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td class="kolom-pilih"><input type="checkbox" class="pilih-alumni" data-pilih-id="${esc(a.id)}" aria-label="Pilih ${esc(a.nama)}" ${terpilih.has(a.id)?'checked':''} ${dilindungi?'disabled title="Data ini dilindungi"':''}></td><td class="kolom-nomor">${i+1}</td><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
-      <td class="nama-alumni">${esc(a.nama)}${dilindungi?'<span class="label-dilindungi">Dipertahankan</span>':''}</td><td>${esc(a.alamat)}</td><td><span class="admin-wa-cell">${a.whatsapp?`<a class="wa-langsung" href="https://wa.me/${esc(nomor(a.whatsapp).replace(/^0/,'62'))}" target="_blank" rel="noopener noreferrer" data-wa-link aria-label="Buka WhatsApp ${esc(a.nama)}">${esc(formatNomor(a.whatsapp))}</a><button type="button" class="salin-wa" data-copy-wa="${esc(a.whatsapp)}" aria-label="Salin nomor WhatsApp ${esc(a.nama)}" title="Salin nomor WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>`:'—'}</span></td></tr>`;
-    }).join('') || '<tr><td colspan="6">Belum ada data.</td></tr>';
-    const terlihat=new Set(hasil.map(a=>a.id));
-    $('pilih-semua-alumni').checked=hasil.length>0&&hasil.every(a=>terpilih.has(a.id));
-    $('pilih-semua-alumni').indeterminate=hasil.some(a=>terpilih.has(a.id))&&!$('pilih-semua-alumni').checked;
-    $('jumlah-dipilih-alumni').textContent=terpilih.size.toLocaleString('id-ID')+' dipilih';
-    $('hapus-batch-alumni').disabled=terpilih.size===0;
+    $('isi').innerHTML = hasil.map(a => `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
+      <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td><span class="admin-wa-cell">${a.whatsapp?`<a class="wa-langsung" href="https://wa.me/${esc(nomor(a.whatsapp).replace(/^0/,'62'))}" target="_blank" rel="noopener noreferrer" data-wa-link aria-label="Buka WhatsApp ${esc(a.nama)}">${esc(formatNomor(a.whatsapp))}</a><button type="button" class="salin-wa" data-copy-wa="${esc(a.whatsapp)}" aria-label="Salin nomor WhatsApp ${esc(a.nama)}" title="Salin nomor WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>`:'—'}</span></td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
   $('q').oninput=saring;saring();
-  $('isi').addEventListener('change',e=>{
-    const cb=e.target.closest('.pilih-alumni');if(!cb)return;
-    if(cb.checked)terpilih.add(cb.dataset.pilihId);else terpilih.delete(cb.dataset.pilihId);
-    saring();
-  });
-  $('pilih-semua-alumni').onchange=()=>{
-    const q=$('q').value.toLocaleLowerCase('id');
-    const hasil=semua.filter(a=>(String(a.nama||'').toLocaleLowerCase('id').includes(q)||String(a.alamat||'').toLocaleLowerCase('id').includes(q))&&String(a.nama||'').trim().toLocaleLowerCase('id')!=='haris mahmudi');
-    hasil.forEach(a=>{if($('pilih-semua-alumni').checked)terpilih.add(a.id);else terpilih.delete(a.id);});
-    saring();
-  };
-  $('hapus-batch-alumni').onclick=async()=>{
-    const daftar=semua.filter(a=>terpilih.has(a.id)&&String(a.nama||'').trim().toLocaleLowerCase('id')!=='haris mahmudi');
-    if(!daftar.length)return;
-    if(!await konfirmasiHapusAlumni(daftar))return;
-    const btn=$('hapus-batch-alumni');btn.disabled=true;btn.classList.add('sedang-memuat');
-    $('jumlah-dipilih-alumni').textContent='Menghapus '+daftar.length+' data...';
-    try{
-      const hasil=await hapusAlumniBatch(daftar);
-      const hapusIds=new Set(daftar.map(a=>a.id));
-      semua=semua.filter(a=>!hapusIds.has(a.id));hapusIds.forEach(id=>terpilih.delete(id));
-      saring();
-      const info=document.createElement('p');info.className='pesan hasil-hapus-batch';info.setAttribute('role','status');info.textContent=hasil.jumlah+' data alumni dan '+hasil.foto+' foto profil berhasil dihapus.';$('isi').closest('.kartu').append(info);
-    }catch(error){
-      $('jumlah-dipilih-alumni').textContent='Gagal menghapus: '+error.message;
-      btn.disabled=false;
-    }finally{btn.classList.remove('sedang-memuat');}
-  };
   $('isi').addEventListener('click',async e=>{
-    if(e.target.closest('.pilih-alumni')){e.stopPropagation();return;}
     const tombol=e.target.closest('[data-copy-wa]');if(!tombol)return;
     e.stopPropagation();const nomorSalin=nomor(String(tombol.dataset.copyWa || '')).replace(/^0/, '');
     try{await navigator.clipboard.writeText(nomorSalin);tombol.classList.add('tersalin');tombol.title='Tersalin';setTimeout(()=>{tombol.classList.remove('tersalin');tombol.title='Salin nomor WhatsApp';},1200);}
-    catch(error){console.warn('Gagal menyalin nomor WhatsApp:',error);}
+    catch(error){alert('Tidak dapat menyalin nomor. Silakan salin secara manual: '+nomorSalin);}
   });
   const bukaDetailBaris=async e=>{
     if(e.target.closest('a,button'))return;const tr=e.target.closest('tr[data-edit-id]');if(!tr||tr.dataset.loading)return;
@@ -822,7 +732,7 @@ async function admin() {
       const {data,error}=await db.from('alumni').select('*').eq('id',tr.dataset.editId).single();
       if(error) throw error;
       if(data && location.hash==='#admin') abrirEditorAlumni(data,'admin');
-    }catch(error){console.error('Gagal membuka detail anggota IKSASS Sub Rayon Jelbuk:',error);}
+    }catch(error){alert('Gagal membuka detail anggota IKSASS Sub Rayon Jelbuk: '+error.message);}
     finally{delete tr.dataset.loading;tr.style.opacity='';}
   };
   $('isi').addEventListener('click',bukaDetailBaris);
