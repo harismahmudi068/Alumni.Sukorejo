@@ -485,7 +485,7 @@ async function admin() {
     return pasangKeluar();
   }
   tampil('Data Sub Rayon Jelbuk', `Total ${semua.length} anggota Sub Rayon Jelbuk`,
-    `<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring alumni. Tekan nama untuk melihat detail.</span></p>
+    `<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring anggota Sub Rayon Jelbuk. Tekan nama untuk melihat detail.</span></p>
      <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
   document.querySelector('header p').hidden=true;
   document.querySelector('header').insertAdjacentHTML('beforeend', `<section class="ringkasan-admin" aria-label="Ringkasan jumlah anggota Sub Rayon Jelbuk"><div class="ringkasan-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg></div><div class="ringkasan-angka"><strong id="jumlah-terfilter">${semua.length.toLocaleString('id-ID')}</strong><span>anggota ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">${semua.length.toLocaleString('id-ID')}</strong><span>total anggota</span></div></section>`);
@@ -511,7 +511,7 @@ const hasil=semua.filter(a=>((a.nama||'').toLocaleLowerCase('id').includes(q)||(
       const {data,error}=await db.from('alumni').select('*').eq('id',tr.dataset.editId).single();
       if(error) throw error;
       if(data && location.hash==='#admin') abrirEditorAlumni(data,'admin');
-    }catch(error){alert('Gagal membuka detail alumni: '+error.message);}
+    }catch(error){alert('Gagal membuka detail anggota Sub Rayon Jelbuk: '+error.message);}
     finally{delete tr.dataset.loading;tr.style.opacity='';}
   };
   $('isi').addEventListener('click',bukaDetailBaris);
