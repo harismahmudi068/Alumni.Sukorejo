@@ -320,7 +320,7 @@ function cari() {
     }
     if (data.status !== 'ok') return;
     const a = data.data;
-    $('hasil').innerHTML = `<section class="kartu kartu-hasil"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><section class="hasil-iksass"><h3>Keanggotaan IKSASS</h3><div><span>Rayon</span><strong>${esc(a.rayon||'—')}</strong></div><div><span>Sub Rayon</span><strong>${esc(a.sub_rayon||'—')}</strong></div></section><h2 class="nama-hasil">${esc(a.nama)}</h2>` +
+    $('hasil').innerHTML = `<section class="kartu kartu-hasil"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><section class="hasil-iksass"><h3>Keanggotaan IKSASS</h3><div class="iksass-item"><span>Rayon</span><strong>${esc(a.rayon||'—')}</strong></div><div class="iksass-item"><span>Sub Rayon</span><strong>${esc(a.sub_rayon||'—')}</strong></div></section><h2 class="nama-hasil">${esc(a.nama)}</h2>` +
       baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', formatTanggal(a.tanggal_lahir)]]) + barisAlamat(a.alamat,a) + baris([['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti], ['WhatsApp',formatNomor(a.whatsapp)]]) + '<dl class="detail-data"><div class="baris-riwayat"><dt>Riwayat asrama</dt><dd class="daftar-asrama">'+daftarAsrama(a)+'</dd></div></dl>' +
       `<p><button type="button" class="btn" id="edit-cari">Perbaiki data saya</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p></section>`;
     $('edit-cari').onclick=async()=>{const waTerverifikasi=await konfirmasiNomorWhatsApp(a);if(waTerverifikasi)abrirEditorAlumni(a,'cari',waTerverifikasi);};
