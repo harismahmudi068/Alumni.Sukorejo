@@ -240,7 +240,7 @@ main.lebar{margin:18px auto 40px}
   .btn{min-height:38px;padding:0 12px;border-radius:9px;font-size:12px}
   .foto{width:112px;border-radius:11px}
   dl div{gap:10px;padding:8px 0;font-size:12px}
-  dt,dd{min-width:0;overflow-wrap:anywhere}
+  dt,dd{min-width:0;overflow-wrap:anywhere};dd{white-space:pre-line}
   .saring{gap:7px}
   .saring>*{flex-basis:100%}
   .petunjuk-cari{font-size:11px}
@@ -282,7 +282,7 @@ main.lebar{margin:18px auto 40px}
 /* Hasil pencarian: ringkasan rayon di bawah foto, nama lebih menonjol */
 .kartu-hasil .foto{margin-bottom:2px}
 .hasil-iksass{width:100%;padding:12px 14px;border:1px solid #e0e9e3;border-radius:13px;background:#f5f9f6;display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}
-.hasil-iksass h3{grid-column:1/-1;margin:0 0 2px;color:var(--hijau);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.hasil-iksass h3{grid-column:1/-1;margin:0 0 2px;color:var(--hijau);font-size:12px;letter-spacing:.06em;text-transform:uppercase};text-align:center
 .hasil-iksass div{display:flex;flex-direction:column;gap:3px;min-width:0}
 .hasil-iksass span{font-size:11px;color:var(--redup)}
 .hasil-iksass strong{font-size:13px;color:var(--tua);overflow-wrap:anywhere}
