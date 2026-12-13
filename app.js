@@ -9,12 +9,13 @@ const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
 const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
 
 function tampil(judul, sub, isi, lebar) {
-  app.innerHTML = `<header><h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
+  const tombolBeranda = judul === 'Alumni Sukorejo' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
+  app.innerHTML = `<header>${tombolBeranda}<h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
   scrollTo(0, 0);
 }
 const input = (id, label, attr = '') => `<label>${label}<input id="${id}" name="${id}" required ${attr}></label>`;
 const baris = (data) => `<dl>${data.map(([a, b]) => `<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl>`;
-const kembali = '<a class="btn garis" href="#">Kembali ke beranda</a>';
+const kembali = '';
 
 function kirimForm(aksi) {
   const form = app.querySelector('form');
@@ -98,6 +99,20 @@ function tambahAsrama(nama = '') {
   el.querySelector('.hapus-asrama').onclick = () => { if (wrap.children.length > 1) el.remove(); };
   wrap.append(el);
 }
+function konfirmasiSimpan() {
+  return new Promise(resolve => {
+    const lama=document.getElementById('konfirmasi-simpan');
+    lama?.remove();
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="konfirmasi-simpan" class="confirm-dialog" aria-labelledby="konfirmasi-judul"><div class="confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 20h18.4L12 3Z"/><path d="M12 9v5m0 3h.01"/></svg></div><h2 id="konfirmasi-judul">Simpan perubahan?</h2><p>Pastikan data yang diperbaiki sudah benar.</p><div class="confirm-actions"><button type="button" class="btn garis" id="konfirmasi-batal">Batal</button><button type="button" class="btn" id="konfirmasi-ok">Ya, simpan</button></div></dialog>`);
+    const dlg=document.getElementById('konfirmasi-simpan');
+    const selesai=nilai=>{dlg.close();dlg.remove();resolve(nilai);};
+    document.getElementById('konfirmasi-batal').onclick=()=>selesai(false);
+    document.getElementById('konfirmasi-ok').onclick=()=>selesai(true);
+    dlg.addEventListener('cancel',e=>{e.preventDefault();selesai(false);},{once:true});
+    dlg.showModal();
+  });
+}
+
 function salinNomor(no, tombol) {
   const hasil = nomor(String(no || '')).replace(/^0/, '');
   navigator.clipboard.writeText(hasil).then(() => {
@@ -117,7 +132,7 @@ function abrirEditorAlumni(a, modo='admin') {
   const riwayat=(a.riwayat_asrama||[]).map(x=>x.nama).join('\n') || a.asrama || '';
   const html = `<dialog id="editor-alumni" class="editor-dialog">
     <form id="form-editor" class="editor-form"><div class="editor-scroll"><h2 style="margin-top:0">Detail Data Alumni</h2>
-    <p class="pesan">Ubah hanya bagian yang perlu diperbaiki. Kolom yang tidak berubah tidak akan dikirim ulang.</p>
+    
     ${a.foto_path ? `<img src="${fotoUrl(a.foto_path)}" alt="Foto alumni" style="width:100px;height:150px;object-fit:cover;border-radius:8px">` : ''}
     ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(a[k] ?? '')}" required ${k==='nama'?'minlength="3" maxlength="120"':''}></label>`).join('')}
     <label>Riwayat asrama (satu nama per baris)<textarea name="riwayat_asrama" rows="3">${esc(riwayat)}</textarea></label>
@@ -143,7 +158,7 @@ function abrirEditorAlumni(a, modo='admin') {
     const btn=ubah,msg=$('editor-pesan');
     if(!modeEdit){aktifkanEdit();msg.textContent='Mode edit aktif.';return;}
     if(!dirty){msg.textContent='Belum ada perubahan.';return;}
-    if(!window.confirm('Simpan perubahan data alumni ini?'))return;
+    if(!await konfirmasiSimpan())return;
     btn.disabled=true;msg.textContent='Menyimpan perubahan...';
     let fotoBaru=null;
     try{
@@ -437,8 +452,8 @@ async function admin() {
     return pasangKeluar();
   }
   tampil('Data Alumni', `Total ${semua.length} alumni`,
-    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni"></div>
-     <div class="geser"><table><thead><tr><th>Foto</th><th>Nama (tekan untuk melihat detail)</th><th>Alamat</th><th>WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
+    `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni"></div><p class="petunjuk-cari">Tekan nama alumni untuk melihat detail.</p>
+     <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
   const saring = () => {
     const q = $('q').value.toLocaleLowerCase('id');
     const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
