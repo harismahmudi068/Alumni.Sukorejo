@@ -680,3 +680,23 @@ main:has(.login-form){margin-top:18px}
 .foto-kontrol button{min-width:42px;min-height:38px;padding:5px 12px;border:1px solid #cbd9d0;border-radius:9px;background:#fff;color:var(--hijau);font:inherit;font-weight:700}
 .foto-petunjuk{margin:0;font-size:12px;line-height:1.4;color:#64756b;text-align:center}
 @media(max-width:700px){.foto-kanvas{height:230px}.foto-kontrol button{min-height:36px}}
+
+
+/* Latar foto dashboard: lapisan gelap menjaga teks tetap terbaca */
+body.halaman-dashboard{
+  background-color:#e7ede9;
+  background-image:linear-gradient(rgba(5,35,24,.70),rgba(5,35,24,.76)),var(--dashboard-bg,none);
+  background-position:center center;
+  background-size:cover;
+  background-attachment:fixed;
+}
+body.halaman-dashboard header{background:rgba(10,54,38,.76)}
+body.halaman-dashboard main>.kartu{background:rgba(255,255,255,.95);backdrop-filter:blur(3px)}
+.latar-admin h2{margin:0;color:var(--hijau);font-size:17px}
+.latar-admin>p{margin:0;color:var(--redup);font-size:13px;line-height:1.5}
+.preview-latar-admin{display:block;width:100%;max-height:190px;object-fit:cover;border-radius:12px;background:#e5ece8}
+.latar-admin form{display:flex;flex-direction:column;gap:10px}
+@media(max-width:700px){
+  body.halaman-dashboard{background-attachment:scroll}
+  .preview-latar-admin{max-height:150px}
+}
