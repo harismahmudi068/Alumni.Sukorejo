@@ -5,7 +5,8 @@ const app = document.getElementById('app');
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fotoUrl = (p) => `${URL_DB}/storage/v1/object/public/foto/${esc(p)}`;
-const nomor = (s) => s.replace(/\D/g, '').replace(/^62/, '0');
+const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
+const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
 
 function tampil(judul, sub, isi, lebar) {
   app.innerHTML = `<header><h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
@@ -181,6 +182,7 @@ function abrirEditorAlumni(a, modo='admin') {
         const {data,error}=await db.rpc('perbarui_alumni_terverifikasi',{p_id:a.id,p_nama:a.nama,p_whatsapp_lama:waLama,p_patch:patch});
         if(error) throw error;if(!data?.success) throw new Error(data?.message||'Verifikasi gagal atau data sudah berubah.');
       }
+      if(patch.foto_path && a.foto_path) await db.storage.from('foto').remove([a.foto_path]).catch(()=>{});
       msg.textContent='Perubahan berhasil disimpan.';
       setTimeout(()=>{dlg.close();if(modo==='admin')admin();else cari();},650);
     }catch(err){
