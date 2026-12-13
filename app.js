@@ -420,7 +420,7 @@ function daftar() {
      ${input('whatsapp', 'Nomor WhatsApp', 'type="tel" inputmode="numeric" placeholder="0800-0000-0000" autocomplete="tel"')}
      <h2>Data keanggotaan</h2>
      ${pilihanTahun('tahun_berhenti','Tahun berhenti')}
-     <h2>Foto (opsional)</h2><label>Foto akan otomatis diperkecil sebelum disimpan<input id="foto" type="file" accept="image/*"></label>
+     <h2>Foto (opsional)</h2><label>Foto (opsional)<input id="foto" type="file" accept="image/*"></label>
      <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, dan domisili dapat dilihat orang yang mencari nama saya.</span></label>
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
   const wa=$('whatsapp');
@@ -468,7 +468,7 @@ async function admin() {
   const { data: { session } } = await db.auth.getSession();
   if (location.hash !== '#admin') return;
   if (!session) {
-    tampil('Selamat datang, silahkan masukkan username dan kata sandi Anda.', 'Khusus pengurus IKSASS',
+    tampil('Selamat datang silahkan masukkan username dan kata sandi anda.', 'Khusus pengurus IKSASS',
       `<form class="kartu">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
        <button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
     return kirimForm(async () => {
@@ -528,6 +528,19 @@ const hasil=semua.filter(a=>((a.nama||'').toLocaleLowerCase('id').includes(q)||(
   });
   pasangKeluar();
 }
+
+// Efek proses singkat pada tombol navigasi dan tombol aksi non-form agar sentuhan langsung mendapat umpan balik.
+app.addEventListener('click', e => {
+  const tombol = e.target.closest('button, a.btn');
+  if (!tombol || tombol.matches('button[type="submit"], button:not([type])') && tombol.closest('form')) return;
+  tombol.classList.add('sedang-memuat');
+  tombol.setAttribute('aria-busy', 'true');
+  setTimeout(() => {
+    if (!tombol.isConnected) return;
+    tombol.classList.remove('sedang-memuat');
+    tombol.removeAttribute('aria-busy');
+  }, 650);
+});
 
 const rute = () => ({ '#cari': cari, '#daftar': daftar, '#admin': admin }[location.hash] || beranda)();
 addEventListener('hashchange', rute);
