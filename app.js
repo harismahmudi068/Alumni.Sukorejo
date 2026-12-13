@@ -536,14 +536,25 @@ function pasangPengelolaLatarDashboard() {
   const stage = $('stage-latar-dashboard');
   if (!form || !fileInput || !preview || !stage) return;
   const bucket = db.storage.from('dashboard-background');
-  const { data } = bucket.getPublicUrl('latar.webp');
+  const path = 'latar-dashboard';
+  const { data } = bucket.getPublicUrl(path);
   preview.src = data.publicUrl + '?v=' + Date.now();
-  let objectUrl = null, zoom = 1, offsetX = 0, offsetY = 0;
+
+  let objectUrl = null, selectedFile = null, zoom = 1, offsetX = 0, offsetY = 0;
   const pointers = new Map();
   let drag = null, pinch = null;
+  const controls = form.parentElement.querySelector('.kontrol-latar-admin');
+  const setEditing = enabled => {
+    stage.classList.toggle('bisa-edit-latar', enabled);
+    stage.classList.toggle('kunci-edit-latar', !enabled);
+    if (controls) controls.hidden = !enabled;
+  };
+  setEditing(false);
+
   const draw = () => { preview.style.transform = `translate(${offsetX}px,${offsetY}px) scale(${zoom})`; };
   const reset = () => { zoom=1; offsetX=0; offsetY=0; draw(); };
   const releaseUrl = () => { if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl=null;} };
+
   fileInput.onchange = () => {
     const file = fileInput.files?.[0];
     if (!file) return;
@@ -555,49 +566,75 @@ function pasangPengelolaLatarDashboard() {
       $('pesan-latar-dashboard').textContent = 'Ukuran foto maksimal 25 MB.';
       fileInput.value = ''; return;
     }
+    selectedFile = file;
     releaseUrl(); reset();
     objectUrl = URL.createObjectURL(file);
     preview.src = objectUrl;
-    $('pesan-latar-dashboard').textContent = 'Pratinjau foto asli. Cubit untuk zoom atau geser untuk melihat bagian foto.';
+    setEditing(true);
+    $('pesan-latar-dashboard').textContent = 'Atur posisi foto sekarang. Hasil pratinjau inilah yang akan disimpan.';
   };
+
   form.querySelectorAll('[data-bg-zoom]').forEach(b=>b.onclick=()=>{
+    if(!selectedFile)return;
     zoom=Math.max(1,Math.min(4,zoom+(b.dataset.bgZoom==='in'?.25:-.25)));
     if(zoom===1){offsetX=0;offsetY=0;} draw();
   });
-  const resetButton=$('reset-bg-zoom'); if(resetButton) resetButton.onclick=reset;
+  const resetButton=$('reset-bg-zoom'); if(resetButton) resetButton.onclick=()=>{if(selectedFile)reset();};
+
   stage.onpointerdown=e=>{
+    if(!selectedFile)return;
     stage.setPointerCapture(e.pointerId);pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===1)drag={x:e.clientX,y:e.clientY,ox:offsetX,oy:offsetY};
     if(pointers.size===2){const p=[...pointers.values()];pinch={distance:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),zoom};}
   };
   stage.onpointermove=e=>{
-    if(!pointers.has(e.pointerId))return;
+    if(!selectedFile||!pointers.has(e.pointerId))return;
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     if(pointers.size===1&&drag&&zoom>1){offsetX=drag.ox+e.clientX-drag.x;offsetY=drag.oy+e.clientY-drag.y;draw();}
     if(pointers.size===2&&pinch){const p=[...pointers.values()];const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);zoom=Math.max(1,Math.min(4,pinch.zoom*d/Math.max(1,pinch.distance)));if(zoom===1){offsetX=0;offsetY=0;}draw();}
   };
   const release=e=>{pointers.delete(e.pointerId);if(pointers.size<2)pinch=null;if(!pointers.size)drag=null;};
   stage.onpointerup=release;stage.onpointercancel=release;
-  stage.onwheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(4,zoom+(e.deltaY<0?.15:-.15)));if(zoom===1){offsetX=0;offsetY=0;}draw();};
+  stage.onwheel=e=>{
+    if(!selectedFile)return;
+    e.preventDefault();zoom=Math.max(1,Math.min(4,zoom+(e.deltaY<0?.15:-.15)));
+    if(zoom===1){offsetX=0;offsetY=0;}draw();
+  };
+
   form.onsubmit = async e => {
     e.preventDefault();
-    const file = fileInput.files?.[0];
-    if (!file) { $('pesan-latar-dashboard').textContent = 'Pilih foto terlebih dahulu.'; return; }
+    if (!selectedFile) { $('pesan-latar-dashboard').textContent = 'Pilih foto baru terlebih dahulu untuk mengubah latar.'; return; }
     const button = form.querySelector('button[type="submit"]');
     button.disabled = true; button.classList.add('sedang-memuat');
-    $('pesan-latar-dashboard').textContent = 'Mengunggah foto asli tanpa kompresi...';
+    $('pesan-latar-dashboard').textContent = 'Menyiapkan hasil pratinjau resolusi tinggi...';
     try {
-      const { error } = await bucket.upload('latar.webp', file, {
-        upsert: true, contentType: file.type, cacheControl: '0'
-      });
-      if (error) throw error;
-      $('pesan-latar-dashboard').textContent = 'Foto asli berhasil disimpan tanpa kompresi.';
-      preview.src = data.publicUrl + '?v=' + Date.now();
-      fileInput.value = ''; releaseUrl(); reset();
-    } catch (error) {
-      $('pesan-latar-dashboard').textContent = 'Gagal menyimpan: ' + error.message;
+      const image = new Image();
+      image.src = objectUrl;
+      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(new Error('Foto tidak dapat dibaca.'));});
+      const rect = stage.getBoundingClientRect();
+      const baseScale = Math.max(rect.width/image.naturalWidth, rect.height/image.naturalHeight);
+      const cropWidth = Math.min(image.naturalWidth, rect.width/(baseScale*zoom));
+      const cropHeight = Math.min(image.naturalHeight, rect.height/(baseScale*zoom));
+      const centerX = image.naturalWidth/2 - offsetX/(baseScale*zoom);
+      const centerY = image.naturalHeight/2 - offsetY/(baseScale*zoom);
+      const sx = Math.max(0,Math.min(image.naturalWidth-cropWidth,centerX-cropWidth/2));
+      const sy = Math.max(0,Math.min(image.naturalHeight-cropHeight,centerY-cropHeight/2));
+      const canvas=document.createElement('canvas');
+      canvas.width=Math.max(1,Math.round(cropWidth));
+      canvas.height=Math.max(1,Math.round(cropHeight));
+      const ctx=canvas.getContext('2d',{alpha:false});
+      ctx.drawImage(image,sx,sy,cropWidth,cropHeight,0,0,canvas.width,canvas.height);
+      const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if(!blob)throw new Error('Gagal menyiapkan foto hasil pratinjau.');
+      const {error}=await bucket.upload(path,blob,{upsert:true,contentType:'image/png',cacheControl:'0'});
+      if(error)throw error;
+      $('pesan-latar-dashboard').textContent='Berhasil! Komposisi yang terlihat di pratinjau sudah disimpan sebagai latar dashboard.';
+      preview.src=data.publicUrl+'?v='+Date.now();
+      fileInput.value='';selectedFile=null;releaseUrl();reset();setEditing(false);
+    } catch(error) {
+      $('pesan-latar-dashboard').textContent='Gagal menyimpan: '+error.message;
     } finally {
-      button.disabled = false; button.classList.remove('sedang-memuat');
+      button.disabled=false;button.classList.remove('sedang-memuat');
     }
   };
 }
