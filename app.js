@@ -179,7 +179,7 @@ function kalenderTanggal(id, label) {
   const tahun=Array.from({length:sekarang-1899},(_,i)=>sekarang-i);
   return `<label>${label}<div class="date-picker">
     <input id="${id}_tampil" type="text" placeholder="Pilih tanggal" readonly required aria-haspopup="dialog">
-    <input id="${id}" name="${id}" type="hidden" required>
+    <input id="${id}" name="${id}" type="hidden">
     <div class="date-popup" id="${id}_popup" hidden role="dialog" aria-label="Pilih ${label}">
       <div class="date-controls"><button type="button" class="date-choice" id="${id}_bulan_btn">Pilih bulan</button><button type="button" class="date-choice" id="${id}_tahun_btn">Pilih tahun</button></div>
       <div class="date-choice-panel" id="${id}_bulan_panel" hidden>
