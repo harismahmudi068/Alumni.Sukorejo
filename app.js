@@ -236,7 +236,7 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
       const alamatBaru=[fd.get('dusun'),fd.get('desa'),fd.get('kecamatan'),fd.get('kabupaten')].map(x=>String(x||'').trim()).filter(Boolean).join(', ');
       const alamatLama=String(a.alamat||'');
       const bagianLama=alamatLama.split(',').map(x=>x.trim()).filter(Boolean);
-      const wilayahLama={desa:bagianLama.length>=3?bagianLama[bagianLama.length-3]:'',kecamatan:bagianLama.length>=2?bagianLama[bagianLama.length-2]:'',kabupaten:bagianLama.length?bagianLama[bagianLama.length-1]:''};
+      const wilayahLama={desa:a.desa|| (bagianLama.length>=3?bagianLama[bagianLama.length-3]:''),kecamatan:a.kecamatan|| (bagianLama.length>=2?bagianLama[bagianLama.length-2]:''),kabupaten:a.kabupaten|| (bagianLama.length?bagianLama[bagianLama.length-1]:'')};
       const wilayahBerubah=String(fd.get('desa')||'').trim()!==wilayahLama.desa||String(fd.get('kecamatan')||'').trim()!==wilayahLama.kecamatan||String(fd.get('kabupaten')||'').trim()!==wilayahLama.kabupaten;
       if(alamatBaru && alamatBaru!==alamatLama){
         if(wilayahBerubah){
