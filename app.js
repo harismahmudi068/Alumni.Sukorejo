@@ -558,9 +558,9 @@ async function admin() {
   $('q').oninput=saring;saring();
   $('isi').addEventListener('click',async e=>{
     const tombol=e.target.closest('[data-copy-wa]');if(!tombol)return;
-    e.stopPropagation();const nomor=tombol.dataset.copyWa;
-    try{await navigator.clipboard.writeText(nomor);tombol.classList.add('tersalin');tombol.title='Tersalin';setTimeout(()=>{tombol.classList.remove('tersalin');tombol.title='Salin nomor WhatsApp';},1200);}
-    catch(error){alert('Tidak dapat menyalin nomor. Silakan salin secara manual: '+nomor);}
+    e.stopPropagation();const nomorSalin=nomor(String(tombol.dataset.copyWa || '')).replace(/^0/, '');
+    try{await navigator.clipboard.writeText(nomorSalin);tombol.classList.add('tersalin');tombol.title='Tersalin';setTimeout(()=>{tombol.classList.remove('tersalin');tombol.title='Salin nomor WhatsApp';},1200);}
+    catch(error){alert('Tidak dapat menyalin nomor. Silakan salin secara manual: '+nomorSalin);}
   });
   const bukaDetailBaris=async e=>{
     if(e.target.closest('a,button'))return;const tr=e.target.closest('tr[data-edit-id]');if(!tr||tr.dataset.loading)return;
