@@ -624,3 +624,30 @@ header:has(.admin-logout) p{margin-left:58px;margin-right:58px}
 button.sedang-memuat{cursor:wait}
 @keyframes putar-memuat{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.sedang-memuat::after{animation:none;border-right-color:currentColor}}
+
+
+/* Header login dibuat lebih proporsional di layar ponsel */
+header:has(+ main .login-form){padding:25px 16px 30px}
+header:has(+ main .login-form) h1{
+  margin:0 54px;
+  font-size:clamp(19px,5vw,24px);
+  line-height:1.25;
+  letter-spacing:-.35px;
+}
+header:has(+ main .login-form) p{
+  margin:9px 54px 0;
+  font-size:clamp(13px,3.5vw,15px);
+  line-height:1.5;
+  white-space:pre-line;
+  overflow-wrap:normal;
+}
+main:has(.login-form){margin-top:18px}
+.login-form{gap:13px}
+.login-form .btn{min-height:46px;font-size:15px}
+@media(max-width:600px){
+  header:has(+ main .login-form){padding:24px 12px 27px}
+  header:has(+ main .login-form) h1{margin-left:50px;margin-right:50px;font-size:20px}
+  header:has(+ main .login-form) p{margin-left:50px;margin-right:50px;font-size:13px}
+  .login-form{padding:17px;gap:12px}
+}
+.kartu-hasil{margin-top:14px}
