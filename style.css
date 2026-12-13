@@ -591,3 +591,13 @@ main.lebar .petunjuk-cari{
   .ringkasan-admin{justify-content:space-between}
   .ringkasan-angka,.ringkasan-total{flex:1 1 0}
 }
+
+
+/* Penyempurnaan header halaman pencarian dan perataan baris data */
+dl div{align-items:center}
+header:has(.home-back),
+header:has(.admin-logout){padding-top:76px}
+@media(max-width:600px){
+  header:has(.home-back),
+  header:has(.admin-logout){padding-top:72px}
+}
