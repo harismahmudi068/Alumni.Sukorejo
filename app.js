@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fotoUrl = (p) => `${URL_DB}/storage/v1/object/public/foto/${esc(p)}`;
 const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
+const normalisasiNomorWA = s => { let d=String(s||'').replace(/\D/g,''); if(d.startsWith('62')) d=d.slice(2); if(d.startsWith('0')) d=d.slice(1); return d; };
 const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
 const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
 const dataAlamat = (s, a = {}) => {
@@ -125,13 +126,14 @@ function konfirmasiNomorWhatsApp(a) {
     $('batal-verifikasi-wa').onclick=()=>selesai(null);
     form.onsubmit=e=>{
       e.preventDefault();
-      const masuk=nomor(field.value);
-      if(masuk!==nomor(a.whatsapp)){
+      const masuk=normalisasiNomorWA(field.value);
+      const terdaftar=normalisasiNomorWA(a.whatsapp);
+      if(!masuk || masuk!==terdaftar){
         $('pesan-verifikasi-wa').textContent='Nomor WhatsApp tidak cocok dengan data yang terdaftar.';
         field.focus();
         return;
       }
-      selesai(masuk);
+      selesai(nomor(a.whatsapp));
     };
     dlg.addEventListener('cancel',e=>{e.preventDefault();selesai(null);},{once:true});
     dlg.showModal();
