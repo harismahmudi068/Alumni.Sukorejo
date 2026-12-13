@@ -298,3 +298,13 @@ main.lebar{margin:18px auto 40px}
   .editor-address{grid-template-columns:1fr;gap:8px}
   .editor-address label:last-child{grid-column:auto}
 }
+
+/* Penyempurnaan kartu hasil alumni */
+.hasil-iksass{grid-template-columns:repeat(2,minmax(0,1fr))}
+.hasil-iksass h3{text-align:center}
+.hasil-iksass div{align-items:center;text-align:center}
+.hasil-iksass span,.hasil-iksass strong{width:100%;text-align:center}
+dd{white-space:pre-line}
+.wa-verifikasi-label{display:flex;flex-direction:column;gap:7px;margin-top:16px;text-align:left;font-size:13px;font-weight:700}
+.wa-dialog form{display:flex;flex-direction:column;gap:10px}
+.wa-dialog .confirm-actions{margin-top:8px}
