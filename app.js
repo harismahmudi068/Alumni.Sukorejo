@@ -115,8 +115,8 @@ function abrirEditorAlumni(a, modo='admin') {
     ['sub_rayon','Sub Rayon IKSASS','text']
   ];
   const riwayat=(a.riwayat_asrama||[]).map(x=>x.nama).join('\n') || a.asrama || '';
-  const html = `<dialog id="editor-alumni" style="width:min(94vw,680px);max-height:88vh;overflow:auto;border:0;border-radius:16px;padding:20px;box-shadow:0 12px 48px #0005">
-    <form id="form-editor"><h2 style="margin-top:0">Perbaiki Data Alumni</h2>
+  const html = `<dialog id="editor-alumni" class="editor-dialog">
+    <form id="form-editor" class="editor-form"><div class="editor-scroll"><h2 style="margin-top:0">Detail Data Alumni</h2>
     <p class="pesan">Ubah hanya bagian yang perlu diperbaiki. Kolom yang tidak berubah tidak akan dikirim ulang.</p>
     ${a.foto_path ? `<img src="${fotoUrl(a.foto_path)}" alt="Foto alumni" style="width:100px;height:150px;object-fit:cover;border-radius:8px">` : ''}
     ${campos.map(([k,l,t])=>`<label>${l}<input name="${k}" type="${t}" value="${esc(a[k] ?? '')}" required ${k==='nama'?'minlength="3" maxlength="120"':''}></label>`).join('')}
@@ -428,7 +428,7 @@ async function admin() {
   }
   tampil('Data Alumni', `Total ${semua.length} alumni`,
     `<section class="kartu"><div class="saring"><input id="q" aria-label="Cari nama" placeholder="Cari nama alumni"></div>
-     <div class="geser"><table><thead><tr><th>Foto</th><th>Nama (tekan untuk mengedit)</th><th>Alamat</th><th>WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
+     <div class="geser"><table><thead><tr><th>Foto</th><th>Nama (tekan untuk melihat detail)</th><th>Alamat</th><th>WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>${keluar}`, true);
   const saring = () => {
     const q = $('q').value.toLocaleLowerCase('id');
     const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
