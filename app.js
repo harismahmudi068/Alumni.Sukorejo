@@ -476,8 +476,8 @@ async function admin() {
   const { data: { session } } = await db.auth.getSession();
   if (location.hash !== '#admin') return;
   if (!session) {
-    tampil('Selamat datang', 'Silakan masukkan username dan kata sandi Anda.\\nKhusus pengurus IKSASS',
-      `<form class="kartu login-form">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
+    tampil('Selamat datang', 'Khusus pengurus IKSASS',
+      `<p class="login-intro">Silakan masukkan username dan kata sandi Anda.</p><form class="kartu login-form">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
        <button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
     return kirimForm(async () => {
       const u = $('user').value.trim().toLowerCase();
