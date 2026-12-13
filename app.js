@@ -553,9 +553,15 @@ async function admin() {
     const q = $('q').value.toLocaleLowerCase('id');
     const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
     $('isi').innerHTML = hasil.map(a => `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
-      <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td>${esc(formatNomor(a.whatsapp))}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
+      <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td><span class="admin-wa-cell"><span>${esc(formatNomor(a.whatsapp))}</span>${a.whatsapp?`<button type="button" class="salin-wa" data-copy-wa="${esc(a.whatsapp)}" aria-label="Salin nomor WhatsApp ${esc(a.nama)}" title="Salin nomor WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>`:''}</span></td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
   $('q').oninput=saring;saring();
+  $('isi').addEventListener('click',async e=>{
+    const tombol=e.target.closest('[data-copy-wa]');if(!tombol)return;
+    e.stopPropagation();const nomor=tombol.dataset.copyWa;
+    try{await navigator.clipboard.writeText(nomor);tombol.classList.add('tersalin');tombol.title='Tersalin';setTimeout(()=>{tombol.classList.remove('tersalin');tombol.title='Salin nomor WhatsApp';},1200);}
+    catch(error){alert('Tidak dapat menyalin nomor. Silakan salin secara manual: '+nomor);}
+  });
   const bukaDetailBaris=async e=>{
     const tr=e.target.closest('tr[data-edit-id]');if(!tr||tr.dataset.loading)return;
     tr.dataset.loading='1';tr.style.opacity='.65';
