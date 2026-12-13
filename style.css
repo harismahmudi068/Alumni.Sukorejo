@@ -215,3 +215,65 @@ main.lebar .kolom-wa{width:24%}
   main.lebar table{min-width:0;width:100%;table-layout:fixed}
   main.lebar td{white-space:normal}
 }
+
+
+/* Tata letak global: seluruh kartu berada di bawah header, tidak saling menimpa */
+header{padding:30px 20px 34px}
+main{margin:18px auto 40px}
+main.lebar{margin:18px auto 40px}
+@media(min-width:701px){
+  header{padding:32px 24px 38px}
+  main{margin:22px auto 44px}
+  main.lebar{margin:22px auto 44px}
+}
+/* Tampilan HP: kartu dan kolom formulir lebih ringkas */
+@media(max-width:700px){
+  header{padding:24px 16px 28px}
+  header h1{font-size:22px}
+  header p{font-size:12px;margin-top:5px}
+  main,main.lebar{width:100%;margin:14px auto 30px;padding-left:12px;padding-right:12px;gap:12px}
+  .kartu{padding:15px;border-radius:16px;gap:11px}
+  .kartu>p{margin:0;font-size:13px;line-height:1.45}
+  label{font-size:12px;gap:5px}
+  input,select{height:44px;padding:0 11px;border-radius:10px;font-size:14px}
+  input[type=file]{height:auto;padding:9px;font-size:12px}
+  .btn{min-height:38px;padding:0 12px;border-radius:9px;font-size:12px}
+  .foto{width:112px;border-radius:11px}
+  dl div{gap:10px;padding:8px 0;font-size:12px}
+  dt,dd{min-width:0;overflow-wrap:anywhere}
+  .saring{gap:7px}
+  .saring>*{flex-basis:100%}
+  .petunjuk-cari{font-size:11px}
+  .editor-dialog{width:calc(100vw - 24px);height: min(82dvh,680px);max-height:82dvh;border-radius:15px}
+  .editor-scroll{padding:13px}
+  .editor-scroll h2{font-size:16px;margin-bottom:7px}
+  .editor-scroll label{font-size:11px;gap:4px}
+  .editor-scroll input,.editor-scroll textarea{height:40px;padding:0 10px;font-size:13px}
+  .editor-scroll input[type=file]{height:auto;padding:8px}
+  .editor-scroll textarea{height:auto;min-height:70px;padding:9px}
+  .editor-form{gap:8px}
+  .editor-actions{padding:9px 13px calc(9px + env(safe-area-inset-bottom));gap:8px}
+  .editor-actions .btn{min-width:72px;min-height:36px}
+  .confirm-dialog{width:calc(100vw - 36px);padding:19px;border-radius:16px}
+  .confirm-dialog h2{font-size:17px}
+  .confirm-dialog p{font-size:12px}
+  .confirm-actions{margin-top:17px;gap:8px}
+  .confirm-actions .btn{min-width:98px}
+  .year-popup,.date-popup{width:calc(100vw - 24px);height:min(78dvh,430px);max-height:78dvh;padding:12px;border-radius:15px}
+  .date-popup{padding:12px}
+  .date-popup .date-days{min-height:220px}
+  .date-days button,.date-empty{min-height:34px;font-size:12px}
+  .date-choice{min-height:38px;font-size:12px}
+  .date-choice-panel{top:66px;left:12px;right:12px;height:300px;padding:8px}
+  .picker-search{height:38px;font-size:12px}
+  .picker-options button{min-height:33px;font-size:11px}
+  .year-popup .year-grid button{min-height:34px;font-size:12px}
+}
+/* Layar sangat kecil: rapatkan lagi tanpa membuat isi terpotong */
+@media(max-width:380px){
+  main,main.lebar{padding-left:9px;padding-right:9px}
+  .kartu{padding:12px}
+  .editor-dialog{width:calc(100vw - 16px)}
+  .editor-scroll{padding:10px}
+  .editor-actions{padding-left:10px;padding-right:10px}
+}
