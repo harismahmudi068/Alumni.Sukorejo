@@ -193,7 +193,7 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
     <h3 class="editor-section-title">Alamat</h3><div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}<label>Dusun (opsional)<input id="dusun" name="dusun" autocomplete="off"></label></div>
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
     <p class="pesan" id="editor-pesan" role="status"></p>
-    <div class="editor-actions"><button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
+    <div class="editor-actions">${modo==='admin' ? '<button class="btn garis" id="editor-hapus" type="button" style="border-color:#b42318;color:#b42318">Hapus alumni</button>' : ''}<button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
     </form></dialog>`;
   document.getElementById('editor-alumni')?.remove();
   document.body.insertAdjacentHTML('beforeend',html);
@@ -211,6 +211,35 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   pasangAlamatEditor(a,editorController.signal);
   const waInput=form.querySelector('[name="whatsapp"]');waInput.addEventListener('input',()=>{const d=waInput.value.replace(/\D/g,'').slice(0,15);waInput.value=d.replace(/^(\d{4})(\d{0,4})(\d*)$/,(_,x,y,z)=>[x,y,z].filter(Boolean).join('-'));});
   document.getElementById('tutup-editor').onclick=()=>dlg.close();
+  const tombolHapus=$('editor-hapus');
+  if(tombolHapus) tombolHapus.onclick=async()=>{
+    if(!confirm('Hapus data alumni '+a.nama+'? Foto profilnya juga akan dihapus dari penyimpanan. Tindakan ini tidak dapat dibatalkan.'))return;
+    tombolHapus.disabled=true;ubah.disabled=true;
+    const msg=$('editor-pesan');msg.textContent='Menghapus data dan foto alumni...';
+    let cadanganFoto=null, fotoDihapus=false;
+    try{
+      if(a.foto_path){
+        const hasilUnduh=await db.storage.from('foto').download(a.foto_path);
+        if(hasilUnduh.error)throw new Error('Foto tidak dapat diamankan sebelum penghapusan: '+hasilUnduh.error.message);
+        cadanganFoto=hasilUnduh.data;
+        const hapusFoto=await db.storage.from('foto').remove([a.foto_path]);
+        if(hapusFoto.error)throw new Error('Foto gagal dihapus. Data alumni tetap dipertahankan: '+hapusFoto.error.message);
+        fotoDihapus=true;
+      }
+      const hasilHapus=await db.from('alumni').delete().eq('id',a.id).select('id').single();
+      if(hasilHapus.error||!hasilHapus.data){
+        if(fotoDihapus&&cadanganFoto){
+          const pulihkan=await db.storage.from('foto').upload(a.foto_path,cadanganFoto,{upsert:true,contentType:'image/jpeg'});
+          if(pulihkan.error)throw new Error('Data gagal dihapus dan pemulihan foto juga gagal: '+pulihkan.error.message);
+        }
+        throw hasilHapus.error||new Error('Data alumni tidak ditemukan.');
+      }
+      dlg.close();dlg.remove();await admin();
+    }catch(err){
+      msg.textContent='Gagal menghapus: '+err.message;
+      tombolHapus.disabled=false;ubah.disabled=false;
+    }
+  };
   form.onsubmit=async e=>{
     e.preventDefault();
     const btn=ubah,msg=$('editor-pesan');
@@ -633,7 +662,10 @@ function pasangPengelolaLatarDashboard() {
       if(!blob)throw new Error('Gagal menyiapkan foto hasil pratinjau.');
       const {error}=await bucket.upload(path,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'0'});
       if(error)throw error;
-      $('pesan-latar-dashboard').textContent='Berhasil! Komposisi yang terlihat di pratinjau sudah disimpan sebagai latar dashboard.';
+      const bersihkanLama=await bucket.remove(['latar.webp']);
+      $('pesan-latar-dashboard').textContent=bersihkanLama.error
+        ? 'Foto dashboard baru berhasil disimpan sebagai JPG, tetapi file latar.webp lama belum berhasil dibersihkan: '+bersihkanLama.error.message
+        : 'Berhasil! Foto dashboard lama sudah ditimpa dengan JPG baru dan file format lama dibersihkan.';
       preview.src=data.publicUrl+'?v='+Date.now();
       fileInput.value='';selectedFile=null;releaseUrl();reset();setEditing(false);
     } catch(error) {
