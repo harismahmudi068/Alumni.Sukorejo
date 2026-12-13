@@ -72,3 +72,18 @@ td img{width:44px;height:66px;object-fit:cover;border-radius:8px;display:block}
 .year-popup .year-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .date-popup{padding:18px}
 @media(max-width:420px){.year-popup,.date-popup{width:calc(100vw - 28px);padding:14px}.date-days button,.date-empty{min-height:40px}}
+
+/* Pencarian pada popup tahun, bulan, dan tahun kalender */
+.picker-search{height:44px;margin:0 0 12px;background:#f8faf9;font-size:14px}
+.year-popup .year-grid{max-height:min(48dvh,360px);overflow:auto}
+.picker-empty{margin:10px 0 0;text-align:center;color:var(--redup);font-size:13px}
+.date-choice{min-width:0;min-height:44px;border:1px solid #cbd8d0;border-radius:11px;background:#f3f8f4;color:var(--hijau);font:inherit;font-weight:800;text-transform:capitalize;cursor:pointer}
+.date-choice-panel{margin:0 0 12px;padding:10px;border:1px solid #e0e8e3;border-radius:12px;background:#f8faf9}
+.date-choice-panel[hidden]{display:none}
+.picker-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-height:210px;overflow:auto}
+#tanggal_lahir_tahun_opsi{grid-template-columns:repeat(4,minmax(0,1fr))}
+.picker-options button{min-height:38px;padding:5px;border:1px solid #d8e3dc;border-radius:9px;background:#fff;color:var(--hijau);font:inherit;font-size:13px;cursor:pointer}
+.picker-options button:hover{background:#e4f1e8;border-color:var(--hijau)}
+.picker-options button[hidden]{display:none}
+.date-choice-panel .picker-search{height:42px;font-size:13px}
+@media(max-width:420px){.picker-options{grid-template-columns:repeat(3,minmax(0,1fr))}#tanggal_lahir_tahun_opsi{grid-template-columns:repeat(4,minmax(0,1fr))}}
