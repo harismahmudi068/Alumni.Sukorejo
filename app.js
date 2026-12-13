@@ -413,7 +413,7 @@ function daftar() {
      <h2>Data keanggotaan</h2>
      ${pilihanTahun('tahun_berhenti','Tahun berhenti')}
      <h2>Foto (opsional)</h2><label>Foto akan otomatis diperkecil sebelum disimpan<input id="foto" type="file" accept="image/*"></label>
-     <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, domisili, dan riwayat mondok dapat dilihat orang yang mencari nama saya.</span></label>
+     <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, dan domisili dapat dilihat orang yang mencari nama saya.</span></label>
      <button class="btn">Kirim data</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
   const wa=$('whatsapp');
   wa.addEventListener('input',()=>{const digits=wa.value.replace(/\D/g,'').slice(0,15);wa.value=digits.replace(/^(\d{4})(\d{0,4})(\d*)$/,(_,a,b,c)=>[a,b,c].filter(Boolean).join('-'));});
@@ -485,7 +485,7 @@ async function admin() {
     return pasangKeluar();
   }
   tampil('Data Alumni', `Total ${semua.length} alumni`,
-<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring alumni. Jumlah hasil mengikuti pencarian. Tekan nama alumni untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring alumni. Tekan nama untuk melihat detail.</span></p>
+    `<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring alumni. Jumlah hasil mengikuti pencarian. Tekan nama alumni untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring alumni. Tekan nama untuk melihat detail.</span></p>
      <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
   document.querySelector('header p').hidden=true;
   document.querySelector('header').insertAdjacentHTML('beforeend', `<section class="ringkasan-admin" aria-label="Ringkasan jumlah alumni"><div class="ringkasan-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg></div><div class="ringkasan-angka"><strong id="jumlah-terfilter">${semua.length.toLocaleString('id-ID')}</strong><span>alumni ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">${semua.length.toLocaleString('id-ID')}</strong><span>total alumni</span></div></section>`);
@@ -497,7 +497,7 @@ const hasil=semua.filter(a=>((a.nama||'').toLocaleLowerCase('id').includes(q)||(
     $('isi').innerHTML = hasil.map(a => `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
       <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td><span class="admin-wa-cell">${a.whatsapp?`<a class="wa-langsung" href="https://wa.me/${esc(nomor(a.whatsapp).replace(/^0/,'62'))}" target="_blank" rel="noopener noreferrer" data-wa-link aria-label="Buka WhatsApp ${esc(a.nama)}">${esc(formatNomor(a.whatsapp))}</a><button type="button" class="salin-wa" data-copy-wa="${esc(a.whatsapp)}" aria-label="Salin nomor WhatsApp ${esc(a.nama)}" title="Salin nomor WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>`:'—'}</span></td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
-  $('q').oninput=saring;perbaruiTampilanFilter();saring();
+  $('q').oninput=saring;saring();
   $('isi').addEventListener('click',async e=>{
     const tombol=e.target.closest('[data-copy-wa]');if(!tombol)return;
     e.stopPropagation();const nomorSalin=nomor(String(tombol.dataset.copyWa || '')).replace(/^0/, '');
