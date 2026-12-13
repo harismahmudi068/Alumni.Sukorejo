@@ -14,7 +14,7 @@ const formatAlamat = (s, a = {}) => {
   const desa=String(a.desa || (bagian.length>=3?bagian[bagian.length-3]:'')).trim();
   const kecamatan=String(a.kecamatan || (bagian.length>=2?bagian[bagian.length-2]:'')).trim();
   const kabupaten=String(a.kabupaten || (bagian.length?bagian[bagian.length-1]:'')).trim();
-  const baris=[['Dusun',dusun],['Desa',desa],['Kecamatan',kecamatan],['Kabupaten/Kota',kabupaten]].filter(x=>x[1]).map(x=>`${x[0]}: ${x[1]}`);
+  const baris=[['Dusun',dusun],['Desa',desa],['Kecamatan',kecamatan],['Kabupaten/Kota',kabupaten]].map(([label,nilai])=>`${label}: ${nilai||'—'}`);
   return baris.join('\n') || bagian.join('\n') || '—';
 };
 
