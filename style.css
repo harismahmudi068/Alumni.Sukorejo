@@ -462,3 +462,38 @@ header .admin-logout:active{transform:translateY(1px)}
 .admin-wa-cell .wa-langsung{color:var(--hijau);font-weight:700;text-decoration:none;cursor:pointer}
 .admin-wa-cell .wa-langsung:hover{text-decoration:underline}
 .admin-wa-cell .salin-wa{flex:0 0 28px}
+
+
+/* Ringkasan jumlah alumni pada header admin */
+header:has(.ringkasan-admin){padding-bottom:76px}
+.ringkasan-admin{
+  position:relative;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:15px;
+  width:min(100% - 32px,470px);
+  min-height:88px;
+  margin:22px auto 0;
+  padding:14px 20px 22px;
+  border:1px solid rgba(255,255,255,.24);
+  border-radius:19px;
+  background:linear-gradient(120deg,rgba(255,255,255,.16),rgba(255,255,255,.08));
+  box-shadow:0 10px 28px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.12);
+  text-align:left;
+}
+.ringkasan-ikon{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:rgba(255,255,255,.15);color:#f4d58d}
+.ringkasan-ikon svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.ringkasan-angka,.ringkasan-total{display:flex;flex-direction:column;gap:2px}
+.ringkasan-angka strong{font-size:31px;line-height:1.05;letter-spacing:-1px;color:#fff;font-variant-numeric:tabular-nums}
+.ringkasan-angka span,.ringkasan-total span{font-size:11px;color:#dce9e1}
+.ringkasan-pemisah{height:40px;width:1px;background:rgba(255,255,255,.25)}
+.ringkasan-total strong{font-size:20px;line-height:1.2;color:#f4d58d;font-variant-numeric:tabular-nums}
+.ringkasan-keterangan{position:absolute;right:17px;bottom:7px;font-size:9px;letter-spacing:.2px;color:#c9d9cf}
+@media(max-width:600px){
+  header:has(.ringkasan-admin){padding:30px 16px 65px}
+  .ringkasan-admin{gap:11px;width:min(100% - 8px,420px);min-height:80px;margin-top:18px;padding:12px 14px 21px}
+  .ringkasan-ikon{flex-basis:42px;width:42px;height:42px}
+  .ringkasan-angka strong{font-size:28px}
+  .ringkasan-total strong{font-size:18px}
+}
