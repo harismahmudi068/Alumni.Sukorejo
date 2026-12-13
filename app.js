@@ -109,7 +109,30 @@ function tambahAsrama(nama = '') {
   el.querySelector('.hapus-asrama').onclick = () => { if (wrap.children.length > 1) el.remove(); };
   wrap.append(el);
 }
-function konfirmasiNomorWhatsApp(a) {\n  return new Promise(resolve => {\n    document.getElementById('verifikasi-wa')?.remove();\n    document.body.insertAdjacentHTML('beforeend', `<dialog id="verifikasi-wa" class="confirm-dialog wa-dialog"><form id="verifikasi-wa-form"><div class="confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 6 8 7 8-7"/></svg></div><h2>Verifikasi nomor WhatsApp</h2><p>Masukkan nomor WhatsApp yang terdaftar saat ini. Tidak perlu OTP.</p><label class="wa-verifikasi-label">Nomor WhatsApp terdaftar<input id="nomor-wa-verifikasi" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Masukkan nomor yang terdaftar saat ini" required></label><p class="pesan" id="pesan-verifikasi-wa" role="status"></p><div class="confirm-actions"><button type="button" class="btn garis" id="batal-verifikasi-wa">Batal</button><button type="submit" class="btn">Verifikasi</button></div></form></dialog>`);\n    const dlg=$('verifikasi-wa'),form=$('verifikasi-wa-form'),field=$('nomor-wa-verifikasi');\n    const selesai=nilai=>{dlg.close();dlg.remove();resolve(nilai);};\n    $('batal-verifikasi-wa').onclick=()=>selesai(null);\n    form.onsubmit=e=>{e.preventDefault();const masuk=nomor(field.value);if(masuk!==nomor(a.whatsapp)){ $('pesan-verifikasi-wa').textContent='Nomor WhatsApp tidak cocok dengan data yang terdaftar.';field.focus();return;}selesai(masuk);};\n    dlg.addEventListener('cancel',e=>{e.preventDefault();selesai(null);},{once:true});\n    dlg.showModal();field.focus();\n  });\n}\n\nfunction konfirmasiSimpan() {
+function konfirmasiNomorWhatsApp(a) {
+  return new Promise(resolve => {
+    document.getElementById('verifikasi-wa')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="verifikasi-wa" class="confirm-dialog wa-dialog"><form id="verifikasi-wa-form"><div class="confirm-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4z"/><path d="m4 6 8 7 8-7"/></svg></div><h2>Verifikasi nomor WhatsApp</h2><p>Masukkan nomor WhatsApp yang terdaftar saat ini. Tidak perlu OTP.</p><label class="wa-verifikasi-label">Nomor WhatsApp terdaftar<input id="nomor-wa-verifikasi" type="tel" inputmode="numeric" autocomplete="tel" placeholder="Masukkan nomor yang terdaftar saat ini" required></label><p class="pesan" id="pesan-verifikasi-wa" role="status"></p><div class="confirm-actions"><button type="button" class="btn garis" id="batal-verifikasi-wa">Batal</button><button type="submit" class="btn">Verifikasi</button></div></form></dialog>`);
+    const dlg=$('verifikasi-wa'),form=$('verifikasi-wa-form'),field=$('nomor-wa-verifikasi');
+    const selesai=nilai=>{dlg.close();dlg.remove();resolve(nilai);};
+    $('batal-verifikasi-wa').onclick=()=>selesai(null);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      const masuk=nomor(field.value);
+      if(masuk!==nomor(a.whatsapp)){
+        $('pesan-verifikasi-wa').textContent='Nomor WhatsApp tidak cocok dengan data yang terdaftar.';
+        field.focus();
+        return;
+      }
+      selesai(masuk);
+    };
+    dlg.addEventListener('cancel',e=>{e.preventDefault();selesai(null);},{once:true});
+    dlg.showModal();
+    field.focus();
+  });
+}
+
+function konfirmasiSimpan() {
   return new Promise(resolve => {
     const lama=document.getElementById('konfirmasi-simpan');
     lama?.remove();
