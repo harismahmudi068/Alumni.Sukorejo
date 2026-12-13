@@ -27,6 +27,8 @@ function tampil(judul, sub, isi, lebar, adminLogout = false) {
   const tombolKeluarAdmin = adminLogout ? `<button class="admin-logout" id="keluar" type="button" aria-label="Keluar" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button>` : '';
   pageController.abort();
   pageController = new AbortController();
+  document.body.classList.toggle('halaman-dashboard', judul === 'IKSASS Sub Rayon Jelbuk');
+  if (judul !== 'IKSASS Sub Rayon Jelbuk') document.body.style.removeProperty('--dashboard-bg');
   app.innerHTML = `<header>${tombolBeranda}${tombolKeluarAdmin}<h1>${judul}</h1><p>${sub}</p></header><main class="${lebar ? 'lebar' : ''}">${isi}</main>`;
   scrollTo(0, 0);
 }
@@ -287,6 +289,7 @@ function beranda() {
     `<section class="kartu"><p>Sambung silaturahmi antar anggota IKSASS Sub Rayon Jelbuk. Daftarkan diri Anda atau cari data dengan nama lengkap.</p>
      <a class="btn" href="#cari">Cari anggota</a><a class="btn garis" href="#daftar">Daftar Alumni</a></section>
      <a class="pesan" href="#admin">Masuk sebagai admin</a>`);
+  pasangLatarDashboard();
 }
 
 function renderKartuAnggota(target,a) {
@@ -517,6 +520,63 @@ function daftar() {
   });
 }
 
+function pasangLatarDashboard() {
+  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar.webp');
+  if (!data?.publicUrl) return;
+  const img = new Image();
+  img.onload = () => document.body.style.setProperty('--dashboard-bg', `url("${data.publicUrl}?v=${Date.now()}")`);
+  img.onerror = () => document.body.style.removeProperty('--dashboard-bg');
+  img.src = data.publicUrl + '?v=' + Date.now();
+}
+
+function pasangPengelolaLatarDashboard() {
+  const form = $('form-latar-dashboard');
+  const fileInput = $('file-latar-dashboard');
+  const preview = $('preview-latar-dashboard');
+  if (!form || !fileInput) return;
+  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar.webp');
+  preview.src = data.publicUrl + '?v=' + Date.now();
+  fileInput.onchange = () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+    if (!['image/jpeg','image/png','image/webp'].includes(file.type)) {
+      $('pesan-latar-dashboard').textContent = 'Gunakan foto JPG, PNG, atau WEBP.';
+      fileInput.value = '';
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      $('pesan-latar-dashboard').textContent = 'Ukuran foto maksimal 8 MB.';
+      fileInput.value = '';
+      return;
+    }
+    preview.src = URL.createObjectURL(file);
+    $('pesan-latar-dashboard').textContent = 'Pratinjau foto baru. Tekan Simpan untuk menerapkan.';
+  };
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const file = fileInput.files?.[0];
+    if (!file) { $('pesan-latar-dashboard').textContent = 'Pilih foto terlebih dahulu.'; return; }
+    const button = form.querySelector('button');
+    button.disabled = true;
+    button.classList.add('sedang-memuat');
+    $('pesan-latar-dashboard').textContent = 'Mengunggah foto ke Storage...';
+    try {
+      const { error } = await db.storage.from('dashboard-background').upload('latar.webp', file, {
+        upsert: true, contentType: file.type, cacheControl: '0'
+      });
+      if (error) throw error;
+      $('pesan-latar-dashboard').textContent = 'Foto latar berhasil disimpan. Buka beranda untuk melihat hasilnya.';
+      preview.src = data.publicUrl + '?v=' + Date.now();
+      fileInput.value = '';
+    } catch (error) {
+      $('pesan-latar-dashboard').textContent = 'Gagal menyimpan: ' + error.message;
+    } finally {
+      button.disabled = false;
+      button.classList.remove('sedang-memuat');
+    }
+  };
+}
+
 async function admin() {
   const { data: { session } } = await db.auth.getSession();
   if (location.hash !== '#admin') return;
@@ -546,9 +606,10 @@ async function admin() {
     return pasangKeluar();
   }
   tampil('Data IKSASS Sub Rayon Jelbuk', `Total ${semua.length} anggota IKSASS Sub Rayon Jelbuk`,
-    `<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Tekan nama untuk melihat detail.</span></p>
+    `<section class="kartu latar-admin"><h2>Foto latar dashboard</h2><p>Ganti foto beranda kapan saja. Foto disimpan di Supabase Storage.</p><img id="preview-latar-dashboard" class="preview-latar-admin" alt="Pratinjau foto latar dashboard"><form id="form-latar-dashboard"><label>Pilih foto baru<input id="file-latar-dashboard" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" type="submit">Simpan foto latar</button><p class="pesan" id="pesan-latar-dashboard" role="status"></p></form></section><section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Tekan nama untuk melihat detail.</span></p>
      <div class="geser"><table><thead><tr><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div></section>`, true, true);
   document.querySelector('header p').hidden=true;
+  pasangPengelolaLatarDashboard();
   document.querySelector('header').insertAdjacentHTML('beforeend', `<section class="ringkasan-admin" aria-label="Ringkasan jumlah anggota IKSASS Sub Rayon Jelbuk"><div class="ringkasan-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg></div><div class="ringkasan-angka"><strong id="jumlah-terfilter">${semua.length.toLocaleString('id-ID')}</strong><span>anggota ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">${semua.length.toLocaleString('id-ID')}</strong><span>total anggota</span></div></section>`);
   const saring = () => {
 const q = $('q').value.toLocaleLowerCase('id');
