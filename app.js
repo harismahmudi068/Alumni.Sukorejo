@@ -475,7 +475,7 @@ async function admin() {
   const cek = await db.rpc('is_admin');
   let semua = [], error = cek.error;
   for (let i = 0; !error && cek.data; i += 1000) {
-db.from('alumni').select('id,nama,alamat,whatsapp,foto_path')
+    const r = await db.from('alumni').select('id,nama,alamat,whatsapp,foto_path').order('nama').order('id').range(i, i + 999);
     error = r.error; semua = semua.concat(r.data || []);
     if (!r.data || r.data.length < 1000) break;
   }
