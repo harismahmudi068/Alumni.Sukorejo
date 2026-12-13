@@ -120,3 +120,24 @@ td img{width:44px;height:66px;object-fit:cover;border-radius:8px;display:block}
 .editor-status{text-align:left;margin-top:10px}
 button.nama-edit{text-decoration:none!important}
 @media(max-width:520px){.editor-fields{grid-template-columns:1fr}.editor-fields label:nth-last-child(-n+2){grid-column:auto}.editor-scroll{padding:16px}.editor-actions{padding-left:16px;padding-right:16px}}
+
+
+/* Tombol utama mengikuti lebar kolom/kartu tempat tombol berada */
+.kartu > .btn,
+.kartu > form > .btn,
+form.kartu > .btn,
+.kartu > p > .btn {
+  width:100%;
+  max-width:100%;
+  align-self:stretch;
+  justify-content:center;
+}
+.kartu > .btn + .btn,
+.kartu > p > .btn + .btn {
+  margin-top:0;
+}
+.kartu > p:has(> .btn) {
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
