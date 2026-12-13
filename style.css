@@ -605,3 +605,22 @@ header:has(.admin-logout) p{margin-left:58px;margin-right:58px}
   header:has(.home-back) p,
   header:has(.admin-logout) p{margin-left:52px;margin-right:52px}
 }
+
+
+/* Indikator memuat pada tombol saat aksi sedang diproses */
+.sedang-memuat{position:relative;pointer-events:none;opacity:.78}
+.sedang-memuat::after{
+  content:"";
+  display:inline-block;
+  width:14px;
+  height:14px;
+  margin-left:9px;
+  border:2px solid currentColor;
+  border-right-color:transparent;
+  border-radius:50%;
+  vertical-align:-2px;
+  animation:putar-memuat .7s linear infinite;
+}
+button.sedang-memuat{cursor:wait}
+@keyframes putar-memuat{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sedang-memuat::after{animation:none;border-right-color:currentColor}}
