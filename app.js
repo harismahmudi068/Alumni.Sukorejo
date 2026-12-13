@@ -151,59 +151,77 @@ async function siapkanFoto(file) {
 function pilihanTahun(id, label) {
   const sekarang = new Date().getFullYear();
   const tahun = Array.from({length: sekarang - 1899}, (_,i) => sekarang - i);
-  return `<label>${label}<div class="year-picker">
-    <input id="${id}" name="${id}" type="text" placeholder="Pilih tahun" readonly required aria-haspopup="dialog">
-    <div class="year-popup" id="${id}_popup" hidden role="dialog" aria-label="Pilih ${label}">
-      <div class="year-grid" id="${id}_grid">${tahun.map(y=>`<button type="button" data-year="${y}">${y}</button>`).join('')}</div>
+  return \`<label>\${label}<div class="year-picker">
+    <input id="\${id}" name="\${id}" type="text" placeholder="Pilih tahun" readonly required aria-haspopup="dialog">
+    <div class="year-popup" id="\${id}_popup" hidden role="dialog" aria-label="Pilih \${label}">
+      <input class="picker-search" id="\${id}_cari" type="search" placeholder="Cari tahun, misalnya 1998" autocomplete="off" aria-label="Cari tahun">
+      <div class="year-grid" id="\${id}_grid">\${tahun.map(y=>\`<button type="button" data-year="\${y}">\${y}</button>\`).join('')}</div>
+      <p class="picker-empty" id="\${id}_kosong" hidden>Tahun tidak ditemukan.</p>
     </div>
-  </div></label>`;
+  </div></label>\`;
 }
 function pasangTahun(id) {
-  const el=$(id), popup=$(id+'_popup'), grid=$(id+'_grid');
+  const el=$(id), popup=$(id+'_popup'), grid=$(id+'_grid'), cari=$(id+'_cari'), kosong=$(id+'_kosong');
   const tutup=()=>{popup.hidden=true;};
-  el.addEventListener('click',()=>{popup.hidden=!popup.hidden;});
-  grid.addEventListener('click',e=>{
-    const b=e.target.closest('[data-year]'); if(!b)return;
-    el.value=b.dataset.year; el.dispatchEvent(new Event('change',{bubbles:true})); tutup();
-  });
+  const filter=()=>{
+    const q=cari.value.trim();let ada=0;
+    grid.querySelectorAll('[data-year]').forEach(b=>{const cocok=b.dataset.year.includes(q);b.hidden=!cocok;if(cocok)ada++;});
+    kosong.hidden=ada>0;
+  };
+  el.addEventListener('click',()=>{popup.hidden=!popup.hidden;if(!popup.hidden){cari.value='';filter();cari.focus();}});
+  cari.addEventListener('input',filter);
+  grid.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;el.value=b.dataset.year;el.dispatchEvent(new Event('change',{bubbles:true}));tutup();});
   document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))tutup();});
 }
 function kalenderTanggal(id, label) {
-  return `<label>${label}<div class="date-picker">
-    <input id="${id}" name="${id}" type="text" placeholder="Pilih tanggal" readonly required aria-haspopup="dialog">
-    <div class="date-popup" id="${id}_popup" hidden role="dialog" aria-label="Pilih ${label}">
-      <div class="date-controls">
-        <select id="${id}_bulan" aria-label="Pilih bulan">${Array.from({length:12},(_,i)=>`<option value="${i}">${new Intl.DateTimeFormat('id-ID',{month:'long'}).format(new Date(2020,i,1))}</option>`).join('')}</select>
-        <select id="${id}_tahun" aria-label="Pilih tahun">${Array.from({length:new Date().getFullYear()-1899},(_,i)=>new Date().getFullYear()-i).map(y=>`<option value="${y}">${y}</option>`).join('')}</select>
+  const sekarang=new Date().getFullYear();
+  const bulan=Array.from({length:12},(_,i)=>new Intl.DateTimeFormat('id-ID',{month:'long'}).format(new Date(2020,i,1)));
+  const tahun=Array.from({length:sekarang-1899},(_,i)=>sekarang-i);
+  return \`<label>\${label}<div class="date-picker">
+    <input id="\${id}" name="\${id}" type="text" placeholder="Pilih tanggal" readonly required aria-haspopup="dialog">
+    <div class="date-popup" id="\${id}_popup" hidden role="dialog" aria-label="Pilih \${label}">
+      <div class="date-controls"><button type="button" class="date-choice" id="\${id}_bulan_btn">Pilih bulan</button><button type="button" class="date-choice" id="\${id}_tahun_btn">Pilih tahun</button></div>
+      <div class="date-choice-panel" id="\${id}_bulan_panel" hidden>
+        <input class="picker-search" id="\${id}_bulan_cari" type="search" placeholder="Cari nama bulan..." autocomplete="off">
+        <div class="picker-options" id="\${id}_bulan_opsi">\${bulan.map((b,i)=>\`<button type="button" data-month="\${i}">\${b}</button>\`).join('')}</div>
+        <p class="picker-empty" id="\${id}_bulan_kosong" hidden>Bulan tidak ditemukan.</p>
       </div>
-      <div class="date-week">${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>`<span>${x}</span>`).join('')}</div>
-      <div class="date-days" id="${id}_hari"></div>
+      <div class="date-choice-panel" id="\${id}_tahun_panel" hidden>
+        <input class="picker-search" id="\${id}_tahun_cari" type="search" placeholder="Cari tahun, misalnya 1998" autocomplete="off">
+        <div class="picker-options" id="\${id}_tahun_opsi">\${tahun.map(y=>\`<button type="button" data-year="\${y}">\${y}</button>\`).join('')}</div>
+        <p class="picker-empty" id="\${id}_tahun_kosong" hidden>Tahun tidak ditemukan.</p>
+      </div>
+      <div class="date-week">\${['Min','Sen','Sel','Rab','Kam','Jum','Sab'].map(x=>\`<span>\${x}</span>\`).join('')}</div>
+      <div class="date-days" id="\${id}_hari"></div>
     </div>
-  </div></label>`;
+  </div></label>\`;
 }
 function pasangKalenderTanggal(id) {
-  const el=$(id), popup=$(id+'_popup'), bulan=$(id+'_bulan'), tahun=$(id+'_tahun'), hari=$(id+'_hari');
-  const sekarang=new Date(); sekarang.setHours(0,0,0,0);
+  const el=$(id),popup=$(id+'_popup'),hari=$(id+'_hari');
+  const bulanBtn=$(id+'_bulan_btn'),tahunBtn=$(id+'_tahun_btn'),bulanPanel=$(id+'_bulan_panel'),tahunPanel=$(id+'_tahun_panel');
+  const bulanCari=$(id+'_bulan_cari'),tahunCari=$(id+'_tahun_cari'),bulanOpsi=$(id+'_bulan_opsi'),tahunOpsi=$(id+'_tahun_opsi');
+  let bulanTerpilih=new Date().getMonth(),tahunTerpilih=new Date().getFullYear();
+  const sekarang=new Date();sekarang.setHours(0,0,0,0);
+  const tutupPanel=()=>{bulanPanel.hidden=true;tahunPanel.hidden=true;};
   const render=()=>{
-    const y=+tahun.value,m=+bulan.value,awal=new Date(y,m,1).getDay(),jumlah=new Date(y,m+1,0).getDate();
+    const awal=new Date(tahunTerpilih,bulanTerpilih,1).getDay(),jumlah=new Date(tahunTerpilih,bulanTerpilih+1,0).getDate();
     hari.innerHTML=Array.from({length:awal},()=>'<span class="date-empty"></span>').join('')+
       Array.from({length:jumlah},(_,i)=>{
-        const d=i+1, tgl=new Date(y,m,d), iso=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-        const dipilih=el.value===iso, disabled=tgl>sekarang;
-        return `<button type="button" data-date="${iso}" ${disabled?'disabled':''} class="${dipilih?'terpilih':''}">${d}</button>`;
+        const d=i+1,tgl=new Date(tahunTerpilih,bulanTerpilih,d),iso=\`\${tahunTerpilih}-\${String(bulanTerpilih+1).padStart(2,'0')}-\${String(d).padStart(2,'0')}\`;
+        return \`<button type="button" data-date="\${iso}" \${tgl>sekarang?'disabled':''} class="\${el.value===iso?'terpilih':''}">\${d}</button>\`;
       }).join('');
+    bulanBtn.textContent=new Intl.DateTimeFormat('id-ID',{month:'long'}).format(new Date(2020,bulanTerpilih,1));tahunBtn.textContent=String(tahunTerpilih);
   };
-  const buka=()=>{
-    const nilai=/^\\d{4}-\\d{2}-\\d{2}$/.test(el.value)?el.value:null;
-    const d=nilai?new Date(nilai+'T00:00:00'):sekarang;
-    bulan.value=String(d.getMonth()); tahun.value=String(d.getFullYear()); render(); popup.hidden=false;
-  };
-  el.addEventListener('click',()=>popup.hidden?buka():(popup.hidden=true));
-  bulan.addEventListener('change',render); tahun.addEventListener('change',render);
-  hari.addEventListener('click',e=>{
-    const b=e.target.closest('[data-date]'); if(!b||b.disabled)return;
-    el.value=b.dataset.date; el.dispatchEvent(new Event('change',{bubbles:true})); popup.hidden=true;
+  const filter=(container,cari,kosong)=>{const q=cari.value.trim().toLocaleLowerCase('id');let ada=0;container.querySelectorAll('button').forEach(b=>{const cocok=b.textContent.toLocaleLowerCase('id').includes(q);b.hidden=!cocok;if(cocok)ada++;});kosong.hidden=ada>0;};
+  const bukaPanel=(panel,lain,cari)=>{lain.hidden=true;panel.hidden=!panel.hidden;if(!panel.hidden){cari.value='';cari.dispatchEvent(new Event('input'));cari.focus();}};
+  el.addEventListener('click',()=>{
+    if(popup.hidden){const valid=/^\\d{4}-\\d{2}-\\d{2}$/.test(el.value),d=valid?new Date(el.value+'T00:00:00'):sekarang;bulanTerpilih=d.getMonth();tahunTerpilih=d.getFullYear();tutupPanel();render();popup.hidden=false;}else popup.hidden=true;
   });
+  bulanBtn.addEventListener('click',()=>bukaPanel(bulanPanel,tahunPanel,bulanCari));tahunBtn.addEventListener('click',()=>bukaPanel(tahunPanel,bulanPanel,tahunCari));
+  bulanCari.addEventListener('input',()=>filter(bulanOpsi,bulanCari,$(id+'_bulan_kosong')));tahunCari.addEventListener('input',()=>filter(tahunOpsi,tahunCari,$(id+'_tahun_kosong')));
+  bulanOpsi.addEventListener('click',e=>{const b=e.target.closest('[data-month]');if(!b)return;bulanTerpilih=+b.dataset.month;tutupPanel();render();});
+  tahunOpsi.addEventListener('click',e=>{const b=e.target.closest('[data-year]');if(!b)return;tahunTerpilih=+b.dataset.year;if(tahunTerpilih===sekarang.getFullYear()&&bulanTerpilih>sekarang.getMonth())bulanTerpilih=sekarang.getMonth();tutupPanel();render();});
+  hari.addEventListener('click',e=>{const b=e.target.closest('[data-date]');if(!b||b.disabled)return;el.value=b.dataset.date;el.dispatchEvent(new Event('change',{bubbles:true}));popup.hidden=true;});
   document.addEventListener('click',e=>{if(!el.parentElement.contains(e.target))popup.hidden=true;});
 }
 
