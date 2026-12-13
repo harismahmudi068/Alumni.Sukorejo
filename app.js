@@ -399,6 +399,9 @@ function pasangKalenderTanggal(id) {
 function daftar() {
   tampil('Daftar Alumni', 'Lengkapi data diri Anda',
     `<form class="kartu">
+     <h2>Data diri</h2>
+     ${input('nama', 'Nama lengkap', 'minlength="3" maxlength="120"')}
+     ${kalenderTanggal('tanggal_lahir', 'Tanggal lahir')}
      <h2>Alamat</h2>
      <div class="wilayah-kartu">
        <div class="wilayah-item">${combo('kabupaten','Kabupaten / Kota')}</div>
@@ -407,7 +410,7 @@ function daftar() {
        <div class="wilayah-item">${combo('dusun','Dusun (boleh ketik jika belum ada)')}</div>
      </div>
      ${input('whatsapp', 'Nomor WhatsApp', 'type="tel" inputmode="numeric" placeholder="0800-0000-0000" autocomplete="tel"')}
-     <h2>Riwayat mondok</h2>
+     <h2>Data keanggotaan</h2>
      ${pilihanTahun('tahun_berhenti','Tahun berhenti')}
      <h2>Foto (opsional)</h2><label>Foto akan otomatis diperkecil sebelum disimpan<input id="foto" type="file" accept="image/*"></label>
      <label><span><input type="checkbox" required style="width:auto;height:auto"> Saya setuju data ini disimpan. Nama, foto, domisili, dan riwayat mondok dapat dilihat orang yang mencari nama saya.</span></label>
