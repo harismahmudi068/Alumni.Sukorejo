@@ -497,3 +497,35 @@ header:has(.ringkasan-admin){padding-bottom:76px}
   .ringkasan-angka strong{font-size:28px}
   .ringkasan-total strong{font-size:18px}
 }
+
+
+/* Penyelarasan ringkasan alumni pada header, terutama layar ponsel */
+header:has(.ringkasan-admin){padding-bottom:24px}
+.ringkasan-admin{
+  width:min(calc(100% - 32px),470px);
+  min-height:88px;
+  margin:18px auto 0;
+  padding:14px 20px;
+  gap:16px;
+}
+.ringkasan-angka,.ringkasan-total{min-width:0;flex:1}
+.ringkasan-angka span,.ringkasan-total span{white-space:nowrap}
+.ringkasan-angka strong{font-size:32px}
+.ringkasan-total strong{font-size:23px}
+.ringkasan-keterangan{display:none}
+@media(max-width:600px){
+  header:has(.ringkasan-admin){padding:24px 16px 24px}
+  .ringkasan-admin{
+    width:100%;
+    min-height:84px;
+    margin-top:16px;
+    padding:12px 14px;
+    gap:12px;
+  }
+  .ringkasan-ikon{flex-basis:42px;width:42px;height:42px}
+  .ringkasan-angka,.ringkasan-total{flex:1}
+  .ringkasan-angka strong{font-size:29px}
+  .ringkasan-total strong{font-size:21px}
+  .ringkasan-angka span,.ringkasan-total span{font-size:11px}
+  .ringkasan-pemisah{height:38px;flex:0 0 1px}
+}
