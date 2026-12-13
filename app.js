@@ -282,7 +282,7 @@ function beranda() {
 }
 
 function cari() {
-  tampil('Cari IKSASS Sub Rayon Jelbuk', 'Ketik nama lengkap',
+  tampil('Anggota IKSASS', '',
     `<form class="kartu">${input('nama', 'Nama lengkap')}<div id="tambahan"></div>
      <button class="btn">Cari</button><p class="pesan" id="pesan" role="status"></p></form><div id="hasil"></div>${kembali}`);
   $('nama').oninput = () => { $('tambahan').innerHTML = ''; $('hasil').innerHTML = ''; };
