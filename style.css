@@ -667,3 +667,16 @@ main:has(.login-form){margin-top:18px}
 @media(max-width:700px){
   .login-intro{font-size:14px;line-height:1.45;padding:0 3px}
 }
+
+
+/* Pratinjau foto sebelum dikirim dengan zoom dan geser */
+.foto-pratinjau{display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid #dce7e0;border-radius:14px;background:#f7faf8}
+.foto-pratinjau[hidden]{display:none}
+.foto-pratinjau-judul{font-size:14px;font-weight:700;color:var(--hijau)}
+.foto-kanvas{height:260px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:10px;background:#e5ece8;touch-action:none;cursor:grab}
+.foto-kanvas:active{cursor:grabbing}
+.foto-kanvas img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;user-select:none;-webkit-user-drag:none;transform-origin:center center;pointer-events:none}
+.foto-kontrol{display:flex;justify-content:center;align-items:center;gap:10px}
+.foto-kontrol button{min-width:42px;min-height:38px;padding:5px 12px;border:1px solid #cbd9d0;border-radius:9px;background:#fff;color:var(--hijau);font:inherit;font-weight:700}
+.foto-petunjuk{margin:0;font-size:12px;line-height:1.4;color:#64756b;text-align:center}
+@media(max-width:700px){.foto-kanvas{height:230px}.foto-kontrol button{min-height:36px}}
