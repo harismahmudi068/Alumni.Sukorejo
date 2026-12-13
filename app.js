@@ -10,10 +10,10 @@ const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [
 const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
 const formatAlamat = (s, a = {}) => {
   const bagian=String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const dusun=String(a.domisili_dusun||bagian[0]||'').trim();
-  const desa=String(a.desa||bagian[1]||'').trim();
-  const kecamatan=String(a.kecamatan||bagian[2]||'').trim();
-  const kabupaten=String(a.kabupaten||bagian.slice(3).join(', ')||'').trim();
+  const dusun=String(a.domisili_dusun || (bagian.length>=4?bagian[0]:'')).trim();
+  const desa=String(a.desa || (bagian.length>=3?bagian[bagian.length-3]:'')).trim();
+  const kecamatan=String(a.kecamatan || (bagian.length>=2?bagian[bagian.length-2]:'')).trim();
+  const kabupaten=String(a.kabupaten || (bagian.length?bagian[bagian.length-1]:'')).trim();
   const baris=[['Dusun',dusun],['Desa',desa],['Kecamatan',kecamatan],['Kabupaten/Kota',kabupaten]].filter(x=>x[1]).map(x=>`${x[0]}: ${x[1]}`);
   return baris.join('\n') || bagian.join('\n') || '—';
 };
