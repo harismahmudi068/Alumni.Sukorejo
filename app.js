@@ -457,14 +457,17 @@ async function admin() {
   const saring = () => {
     const q = $('q').value.toLocaleLowerCase('id');
     const hasil=semua.filter(a=>(a.nama||'').toLocaleLowerCase('id').includes(q)||(a.alamat||'').toLocaleLowerCase('id').includes(q));
-    $('isi').innerHTML = hasil.map(a => `<tr><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
-      <td><button type="button" class="nama-edit" data-edit-id="${esc(a.id)}" style="border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;text-decoration:underline;cursor:pointer">${esc(a.nama)}</button></td>
-      <td>${esc(a.alamat)}</td><td>${esc(formatNomor(a.whatsapp))}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
+    $('isi').innerHTML = hasil.map(a => `<tr class="baris-alumni" data-edit-id="${esc(a.id)}" tabindex="0" aria-label="Buka detail ${esc(a.nama)}" title="Tekan untuk melihat detail"><td>${a.foto_path?`<img loading="lazy" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}" style="width:48px;height:68px;object-fit:cover;border-radius:6px">`:'—'}</td>
+      <td class="nama-alumni">${esc(a.nama)}</td><td>${esc(a.alamat)}</td><td>${esc(formatNomor(a.whatsapp))}</td></tr>`).join('') || '<tr><td colspan="4">Belum ada data.</td></tr>';
   };
   $('q').oninput=saring;saring();
-  $('isi').addEventListener('click',e=>{
-    const b=e.target.closest('[data-edit-id]');if(!b)return;
-    const a=semua.find(x=>x.id===b.dataset.editId);if(a)abrirEditorAlumni(a,'admin');
+  const bukaDetailBaris=e=>{
+    const tr=e.target.closest('tr[data-edit-id]');if(!tr)return;
+    const a=semua.find(x=>x.id===tr.dataset.editId);if(a)abrirEditorAlumni(a,'admin');
+  };
+  $('isi').addEventListener('click',bukaDetailBaris);
+  $('isi').addEventListener('keydown',e=>{
+    if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-edit-id]')){e.preventDefault();bukaDetailBaris(e);}
   });
   pasangKeluar();
 }
