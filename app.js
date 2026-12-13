@@ -289,6 +289,14 @@ function beranda() {
      <a class="pesan" href="#admin">Masuk sebagai admin</a>`);
 }
 
+function renderKartuAnggota(target,a) {
+  target.innerHTML = `<section class="kartu kartu-hasil"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><h2 class="nama-hasil">${esc(a.nama)}</h2>` +
+    baris([['Tanggal lahir', formatTanggal(a.tanggal_lahir)]]) + barisAlamat(a.alamat,a) + baris([['Tahun berhenti', a.tahun_berhenti], ['WhatsApp',formatNomor(a.whatsapp)]]) +
+    `<p><button type="button" class="btn" id="edit-cari">Perbaiki data saya</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p></section>`;
+  $('edit-cari').onclick=async()=>{const waTerverifikasi=await konfirmasiNomorWhatsApp(a);if(waTerverifikasi)abrirEditorAlumni(a,'cari',waTerverifikasi);};
+  $('salin-cari').onclick=e=>salinNomor(a.whatsapp,e.currentTarget);
+}
+
 function cari() {
   tampil('Anggota IKSASS', '',
     `<form class="kartu">${input('nama', 'Nama lengkap')}<div id="tambahan"></div>
@@ -308,11 +316,7 @@ function cari() {
     }
     if (data.status !== 'ok') return;
     const a = data.data;
-     $('hasil').innerHTML = `<section class="kartu kartu-hasil"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><h2 class="nama-hasil">${esc(a.nama)}</h2>` +
-       baris([['Tanggal lahir', formatTanggal(a.tanggal_lahir)]]) + barisAlamat(a.alamat,a) + baris([['Tahun berhenti', a.tahun_berhenti], ['WhatsApp',formatNomor(a.whatsapp)]]) +
-      `<p><button type="button" class="btn" id="edit-cari">Perbaiki data saya</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p></section>`;
-    $('edit-cari').onclick=async()=>{const waTerverifikasi=await konfirmasiNomorWhatsApp(a);if(waTerverifikasi)abrirEditorAlumni(a,'cari',waTerverifikasi);};
-    $('salin-cari').onclick = e => salinNomor(a.whatsapp,e.currentTarget);
+     renderKartuAnggota($('hasil'),a);
   });
 }
 
@@ -460,7 +464,11 @@ function daftar() {
     }
     const { error } = await db.from('alumni').insert(d);
     if (error) { if (d.foto_path) await db.storage.from('foto').remove([d.foto_path]); throw error; }
-    tampil('Terima kasih', 'Data Anda sudah tersimpan', kembali);
+    const {data:hasil,error:errHasil}=await db.rpc('cari_alumni',{p_nama:d.nama,p_wa:d.whatsapp,p_alamat:d.alamat});
+    if(errHasil) throw new Error('Data berhasil dikirim, tetapi hasilnya belum dapat ditampilkan. Silakan buka Cari anggota.');
+    if(hasil?.status!=='ok') throw new Error('Data berhasil dikirim. Silakan buka Cari anggota untuk melihat data Anda.');
+    tampil('Data berhasil dikirim','Berikut hasil pendataan anggota Anda',`<div id="hasil-daftar"></div><a class="btn" href="#cari">Kembali ke Cari anggota</a>`);
+    renderKartuAnggota($('hasil-daftar'),hasil.data);
   });
 }
 
@@ -468,8 +476,8 @@ async function admin() {
   const { data: { session } } = await db.auth.getSession();
   if (location.hash !== '#admin') return;
   if (!session) {
-    tampil('Selamat datang silahkan masukkan username dan kata sandi anda.', 'Khusus pengurus IKSASS',
-      `<form class="kartu">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
+    tampil('Selamat datang', 'Silakan masukkan username dan kata sandi Anda.\\nKhusus pengurus IKSASS',
+      `<form class="kartu login-form">${input('user', 'Username', 'autocapitalize="none" autocomplete="username"')}${input('sandi', 'Kata sandi', 'type="password"')}
        <button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>${kembali}`);
     return kirimForm(async () => {
       const u = $('user').value.trim().toLowerCase();
