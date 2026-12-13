@@ -8,14 +8,21 @@ const fotoUrl = (p) => `${URL_DB}/storage/v1/object/public/foto/${esc(p)}`;
 const nomor = (s) => String(s || '').replace(/\D/g, '').replace(/^62/, '0');
 const formatNomor = (s) => { const d=nomor(String(s||'')); return d.length>8 ? [d.slice(0,4),d.slice(4,8),d.slice(8)].filter(Boolean).join('-') : d; };
 const formatTanggal = (s) => { if(!s)return '—'; const m=String(s).match(/^(\\d{4})-(\\d{2})-(\\d{2})/); const d=m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s); return Number.isNaN(d.getTime())?s:new Intl.DateTimeFormat('id-ID',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).format(d); };
-const formatAlamat = (s, a = {}) => {
+const dataAlamat = (s, a = {}) => {
   const bagian=String(s||'').split(',').map(x=>x.trim()).filter(Boolean);
-  const dusun=String(a.domisili_dusun || (bagian.length>=4?bagian[0]:'')).trim();
-  const desa=String(a.desa || (bagian.length>=3?bagian[bagian.length-3]:'')).trim();
-  const kecamatan=String(a.kecamatan || (bagian.length>=2?bagian[bagian.length-2]:'')).trim();
-  const kabupaten=String(a.kabupaten || (bagian.length?bagian[bagian.length-1]:'')).trim();
-  const baris=[['Dusun',dusun],['Desa',desa],['Kecamatan',kecamatan],['Kabupaten/Kota',kabupaten]].map(([label,nilai])=>`${label}: ${nilai||'—'}`);
-  return baris.join('\n') || bagian.join('\n') || '—';
+  const bersihkanKabupaten = v => String(v||'').replace(/^(kabupaten|kota)\\s+/i,'').trim();
+  return [
+    ['Dusun',String(a.domisili_dusun || (bagian.length>=4?bagian[0]:'' )).trim()],
+    ['Desa',String(a.desa || (bagian.length>=3?bagian[bagian.length-3]:'' )).trim()],
+    ['Kecamatan',String(a.kecamatan || (bagian.length>=2?bagian[bagian.length-2]:'' )).trim()],
+    ['Kabupaten',bersihkanKabupaten(a.kabupaten || (bagian.length?bagian[bagian.length-1]:''))]
+  ];
+};
+const barisAlamat = (s,a={}) => '<dl class="detail-data"><div class="baris-alamat"><dt>Alamat</dt><dd class="alamat-detail">'+dataAlamat(s,a).map(([label,nilai])=>'<span class="alamat-label">'+label+'</span><span class="alamat-titik">:</span><span class="alamat-isi">'+esc(nilai||'—')+'</span>').join('')+'</dd></div></dl>';
+const daftarAsrama = a => {
+  const items=(a.riwayat_asrama||[]).map(x=>x.nama).filter(Boolean);
+  const daftar=items.length?items:String(a.asrama||'').split(',').map(x=>x.trim()).filter(Boolean);
+  return daftar.length?daftar.map(n=>'<span class="asrama-item">'+esc(n)+'</span>').join(''):'—';
 };
 
 function tampil(judul, sub, isi, lebar) {
@@ -314,8 +321,7 @@ function cari() {
     if (data.status !== 'ok') return;
     const a = data.data;
     $('hasil').innerHTML = `<section class="kartu kartu-hasil"><img class="foto" alt="Foto ${esc(a.nama)}" src="${fotoUrl(a.foto_path)}"><section class="hasil-iksass"><h3>Keanggotaan IKSASS</h3><div><span>Rayon</span><strong>${esc(a.rayon||'—')}</strong></div><div><span>Sub Rayon</span><strong>${esc(a.sub_rayon||'—')}</strong></div></section><h2 class="nama-hasil">${esc(a.nama)}</h2>` +
-      baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', formatTanggal(a.tanggal_lahir)], ['Alamat', formatAlamat(a.alamat,a)], ['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti],
-        ['WhatsApp',formatNomor(a.whatsapp)],['Riwayat asrama',(a.riwayat_asrama||[]).map(x=>x.nama).join(', ')||a.asrama]]) +
+      baris([['Tempat lahir', a.tempat_lahir], ['Tanggal lahir', formatTanggal(a.tanggal_lahir)]]) + barisAlamat(a.alamat,a) + baris([['Tahun mondok', a.tahun_mondok], ['Tahun berhenti', a.tahun_berhenti], ['WhatsApp',formatNomor(a.whatsapp)]]) + '<dl class="detail-data"><div class="baris-riwayat"><dt>Riwayat asrama</dt><dd class="daftar-asrama">'+daftarAsrama(a)+'</dd></div></dl>' +
       `<p><button type="button" class="btn" id="edit-cari">Perbaiki data saya</button> <button type="button" class="btn garis" id="salin-cari">Salin nomor</button></p></section>`;
     $('edit-cari').onclick=async()=>{const waTerverifikasi=await konfirmasiNomorWhatsApp(a);if(waTerverifikasi)abrirEditorAlumni(a,'cari',waTerverifikasi);};
     $('salin-cari').onclick = e => salinNomor(a.whatsapp,e.currentTarget);
