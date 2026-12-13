@@ -315,7 +315,7 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
 }
 
 function beranda() {
-  tampil('IKSASS Sub Rayon Jelbuk', 'Pendataan IKSASS Sub Rayon Jelbuk dan anggota IKSASS',
+  tampil('IKSASS Sub Rayon Jelbuk', 'Pendataan anggota IKSASS Sub Rayon Jelbuk',
     `<section class="kartu"><p>Sambung silaturahmi antar anggota IKSASS Sub Rayon Jelbuk. Daftarkan diri Anda atau cari data dengan nama lengkap.</p>
      <a class="btn" href="#cari">Cari anggota</a><a class="btn garis" href="#daftar">Daftar Alumni</a></section>
      <a class="dashboard-admin-link" href="#admin">Masuk sebagai admin</a>`);
