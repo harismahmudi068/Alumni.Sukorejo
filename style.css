@@ -180,3 +180,38 @@ button.nama-edit{padding:3px 0;white-space:normal}
   .kolom-nama{width:30%}
   .home-back{top:12px;left:12px;width:38px;height:38px}
 }
+
+
+/* Tabel admin responsif: HP dapat digeser, desktop muat dalam kartu */
+main.lebar{margin:16px auto 40px;min-width:0}
+main.lebar .kartu{min-width:0;width:100%;overflow:hidden}
+main.lebar .geser{width:100%;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+main.lebar table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse}
+main.lebar th,main.lebar td{min-width:0;overflow-wrap:anywhere;word-break:normal;vertical-align:middle}
+main.lebar .kolom-foto{width:9%}
+main.lebar .kolom-nama{width:24%}
+main.lebar .kolom-alamat{width:43%}
+main.lebar .kolom-wa{width:24%}
+.baris-alumni{cursor:pointer;transition:background-color .15s ease}
+.baris-alumni:hover,.baris-alumni:focus-visible{background:#f1f7f3}
+.baris-alumni:focus-visible{outline:2px solid var(--emas);outline-offset:-2px}
+.baris-alumni td{height:64px}
+.baris-alumni .nama-alumni{font-weight:800;color:var(--tua)}
+.baris-alumni img{display:block;max-width:100%;height:auto;max-height:68px;object-fit:cover;border-radius:7px}
+@media(max-width:700px){
+  main.lebar{margin:14px auto 32px}
+  main.lebar .kartu{padding:14px}
+  main.lebar .geser{overflow-x:auto}
+  main.lebar table{width:680px;min-width:680px;table-layout:auto}
+  main.lebar th,main.lebar td{white-space:nowrap;overflow-wrap:normal;padding:9px 10px}
+  main.lebar .kolom-foto{width:72px}
+  main.lebar .kolom-nama{width:180px}
+  main.lebar .kolom-alamat{width:240px}
+  main.lebar .kolom-wa{width:160px}
+  .baris-alumni td{height:76px}
+}
+@media(min-width:701px){
+  main.lebar .geser{overflow-x:hidden}
+  main.lebar table{min-width:0;width:100%;table-layout:fixed}
+  main.lebar td{white-space:normal}
+}
