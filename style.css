@@ -381,3 +381,48 @@ dd{white-space:pre-line}
   .editor-scroll label{font-size:14px}
   .editor-scroll input:not([type=file]),.editor-scroll select,.editor-scroll textarea{font-size:15px}
 }
+
+
+/* Popup alumni: versi lebih ramping dan ringkas */
+.editor-dialog{
+  width:min(88vw,540px);
+  height:auto;
+  max-height:78dvh;
+  border-radius:16px;
+}
+.editor-scroll{padding:12px 14px}
+.editor-scroll .editor-title{
+  font-size:17px;
+  margin-bottom:9px!important;
+  line-height:1.25;
+}
+.editor-scroll .editor-foto{
+  width:84px;
+  height:126px;
+  margin-bottom:11px;
+  border-radius:8px;
+}
+.editor-scroll label{
+  gap:4px;
+  margin-bottom:7px;
+  font-size:12.5px;
+  line-height:1.25;
+}
+.editor-scroll input:not([type=file]),.editor-scroll select,.editor-scroll textarea{
+  min-height:39px;
+  height:39px;
+  padding:0 10px;
+  border-radius:9px;
+  font-size:13px;
+}
+.editor-scroll textarea{height:auto;min-height:66px;padding:8px 10px}
+.editor-scroll input[type=file]{font-size:12px}
+.editor-section-title{font-size:13px;margin:9px 0 6px}
+.editor-actions{min-height:56px;padding:8px 12px}
+@media(max-width:700px){
+  .editor-dialog{width:calc(100vw - 44px);max-height:78dvh;height:auto}
+  .editor-scroll{padding:11px 12px}
+  .editor-scroll .editor-title{font-size:17px}
+  .editor-scroll label{font-size:12.5px}
+  .editor-scroll input:not([type=file]),.editor-scroll select,.editor-scroll textarea{font-size:13px}
+}
