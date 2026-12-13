@@ -124,7 +124,7 @@ function abrirEditorAlumni(a, modo='admin') {
     <label>Ganti foto (opsional)<input name="foto" type="file" accept="image/*"></label>
     ${modo==='cari' ? `<label>Konfirmasi nomor WhatsApp lama<input name="whatsapp_lama" type="tel" required placeholder="Masukkan nomor yang terdaftar saat ini"></label>` : ''}
     <p class="pesan" id="editor-pesan" role="status"></p>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit"></div><div class="editor-actions"><button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
+    <div class="editor-actions"><button class="btn" id="editor-ubah" type="submit">Ubah</button><button class="btn garis" type="button" id="tutup-editor">Batal</button></div>
     </form></dialog>`;
   document.getElementById('editor-alumni')?.remove();
   document.body.insertAdjacentHTML('beforeend',html);
