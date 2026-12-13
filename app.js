@@ -179,7 +179,10 @@ async function hapusAlumniBatch(daftar) {
   if(!Array.isArray(daftar)||!daftar.length) throw new Error('Pilih minimal satu alumni.');
   if(daftar.some(a=>String(a.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi')) throw new Error('Haris Mahmudi dilindungi dan tidak dapat dihapus.');
   const ids=daftar.map(a=>a.id);
-  const paths=[...new Set(daftar.map(a=>a.foto_path).filter(Boolean))];
+  const dataAwal=await db.from('alumni').select('*').in('id',ids);
+  if(dataAwal.error) throw new Error('Data alumni gagal diperiksa: '+dataAwal.error.message);
+  if((dataAwal.data||[]).length!==ids.length) throw new Error('Sebagian data alumni sudah tidak tersedia. Muat ulang halaman.');
+  const paths=[...new Set(dataAwal.data.map(a=>a.foto_path).filter(Boolean))];
   const cadangan=[];
   for(const path of paths){
     const hasil=await db.storage.from('foto').download(path);
@@ -203,15 +206,20 @@ async function hapusAlumniBatch(daftar) {
     }
     const hasilHapus=await db.from('alumni').delete().in('id',ids).select('id');
     if(hasilHapus.error) throw hasilHapus.error;
-    if((hasilHapus.data||[]).length!==ids.length) throw new Error('Sebagian data tidak terhapus. Periksa kembali daftar alumni.');
+    if((hasilHapus.data||[]).length!==ids.length){
+      const pulihData=await db.from('alumni').upsert(dataAwal.data,{onConflict:'id'});
+      if(pulihData.error) throw new Error('Sebagian data terhapus dan pemulihan database gagal: '+pulihData.error.message);
+      throw new Error('Sebagian data tidak terhapus. Data yang sempat terhapus telah dipulihkan.');
+    }
     return {jumlah:hasilHapus.data.length,foto:pathsAman.length};
   }catch(error){
-    if(fotoDihapus&&cadangan.length){
-      const pulih=await db.storage.from('foto').upload(
-        pathsAman,
-        cadangan.filter(x=>pathsAman.includes(x.path)).map(x=>x.blob)
-      );
-      if(pulih.error) throw new Error(error.message+' Foto cadangan gagal dipulihkan: '+pulih.error.message);
+    if(fotoDihapus){
+      const gagalPulih=[];
+      for(const item of cadangan.filter(x=>pathsAman.includes(x.path))){
+        const pulih=await db.storage.from('foto').upload(item.path,item.blob,{upsert:true,contentType:'image/jpeg'});
+        if(pulih.error)gagalPulih.push(item.path+': '+pulih.error.message);
+      }
+      if(gagalPulih.length)throw new Error(error.message+' Foto cadangan gagal dipulihkan: '+gagalPulih.join('; '));
     }
     throw error;
   }
