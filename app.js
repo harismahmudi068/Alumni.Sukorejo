@@ -521,7 +521,7 @@ function daftar() {
 }
 
 function pasangLatarDashboard() {
-  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar-dashboard');
+  const { data } = db.storage.from('dashboard-background').getPublicUrl('latar.webp');
   if (!data?.publicUrl) return;
   const img = new Image();
   img.onload = () => document.body.style.setProperty('--dashboard-bg', `url("${data.publicUrl}?v=${Date.now()}")`);
@@ -536,7 +536,7 @@ function pasangPengelolaLatarDashboard() {
   const stage = $('stage-latar-dashboard');
   if (!form || !fileInput || !preview || !stage) return;
   const bucket = db.storage.from('dashboard-background');
-  const path = 'latar-dashboard';
+  const path = 'latar.webp';
   const { data } = bucket.getPublicUrl(path);
   preview.src = data.publicUrl + '?v=' + Date.now();
 
