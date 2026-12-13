@@ -529,3 +529,25 @@ header:has(.ringkasan-admin){padding-bottom:24px}
   .ringkasan-angka span,.ringkasan-total span{font-size:11px}
   .ringkasan-pemisah{height:38px;flex:0 0 1px}
 }
+
+
+/* Form pencarian admin: tiga kolom sejajar pada desktop */
+main.lebar .saring{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:end;
+  gap:14px;
+}
+main.lebar .saring>*{width:100%;min-width:0;flex:none}
+main.lebar .saring label{display:flex;flex-direction:column;justify-content:flex-end;gap:7px;min-width:0;font-size:13px;font-weight:700}
+main.lebar .saring input{width:100%;min-width:0;height:46px}
+main.lebar .petunjuk-cari{margin:12px 0 2px;font-size:12px;line-height:1.5;color:var(--redup)}
+.petunjuk-mobile{display:none}
+@media(max-width:700px){
+  main.lebar .saring{grid-template-columns:minmax(0,1fr);gap:10px}
+  main.lebar .saring label{gap:5px;font-size:12px}
+  main.lebar .saring input{height:44px}
+  main.lebar .petunjuk-cari{margin:4px 0 0;font-size:11px;line-height:1.45}
+  .petunjuk-desktop{display:none}
+  .petunjuk-mobile{display:inline}
+}
