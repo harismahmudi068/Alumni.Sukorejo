@@ -738,7 +738,7 @@ function tambahAlumniAdmin() {
         <h3 class="editor-section-title">Alamat</h3>
         <div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}${combo('dusun','Dusun (boleh ketik jika belum ada)')}</div>
         <label>Nomor WhatsApp<input id="whatsapp" name="whatsapp" type="tel" inputmode="numeric" required placeholder="0800-0000-0000"></label>
-        <label>Tahun berhenti${pilihanTahun('tahun_berhenti','Tahun berhenti').replace('<label>Tahun berhenti','').replace('</label>','')}</label>
+        ${pilihanTahun('tahun_berhenti','Tahun berhenti')}
         <h3 class="editor-section-title">Foto (opsional)</h3>
         <label>Foto profil<input id="foto" name="foto" type="file" accept="image/*"></label>
         <p class="pesan" id="tambah-pesan" role="status"></p>
