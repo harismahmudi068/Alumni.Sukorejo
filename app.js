@@ -177,7 +177,7 @@ function konfirmasiHapusAlumni(daftar) {
 
 async function hapusAlumniBatch(daftar) {
   if(!Array.isArray(daftar)||!daftar.length) throw new Error('Pilih minimal satu alumni.');
-  if(daftar.some(a=>String(a.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi')) throw new Error('Haris Mahmudi dilindungi dan tidak dapat dihapus.');
+  // Semua alumni dapat dihapus sesuai pilihan dan konfirmasi pengurus.
   const ids=daftar.map(a=>a.id);
   const dataAwal=await db.from('alumni').select('*').in('id',ids);
   if(dataAwal.error) throw new Error('Data alumni gagal diperiksa: '+dataAwal.error.message);
@@ -280,7 +280,6 @@ function abrirEditorAlumni(a, modo='admin', whatsappTerverifikasi=null) {
   document.getElementById('tutup-editor').onclick=()=>dlg.close();
   const tombolHapus=$('editor-hapus');
   if(tombolHapus) tombolHapus.onclick=async()=>{
-    if(String(a.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi'){ $('editor-pesan').textContent='Data Haris Mahmudi dilindungi dan tidak dapat dihapus.';return; }
     if(!await konfirmasiHapusAlumni([a]))return;
     tombolHapus.disabled=true;ubah.disabled=true;
     const msg=$('editor-pesan');msg.textContent='Menghapus data dan foto alumni...';
@@ -819,16 +818,16 @@ async function admin() {
     const saring=()=>{
       const q=$('q').value.toLocaleLowerCase('id'),hasil=semua.filter(x=>(x.nama||'').toLocaleLowerCase('id').includes(q)||(x.alamat||'').toLocaleLowerCase('id').includes(q));
       $('jumlah-terfilter').textContent=hasil.length.toLocaleString('id-ID');$('jumlah-total-atas').textContent=semua.length.toLocaleString('id-ID');
-      $('isi').innerHTML=hasil.map((x,i)=>{const locked=String(x.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi';return '<tr class="baris-alumni" data-edit-id="'+esc(x.id)+'" tabindex="0" title="Tekan untuk melihat detail"><td class="kolom-pilih" '+(mode?'':'hidden')+'><input type="checkbox" class="pilih-alumni" data-pilih-id="'+esc(x.id)+'" '+(selected.has(x.id)?'checked':'')+' '+(locked?'disabled title="Data ini dilindungi"':'')+'></td><td class="kolom-nomor" '+(mode?'':'hidden')+'>'+(i+1)+'</td><td>'+(x.foto_path?'<img loading="lazy" alt="Foto '+esc(x.nama)+'" src="'+fotoUrl(x.foto_path)+'" style="width:48px;height:68px;object-fit:cover;border-radius:6px">':'—')+'</td><td class="nama-alumni">'+esc(x.nama)+'</td><td>'+esc(x.alamat)+'</td><td><span class="admin-wa-cell">'+(x.whatsapp?'<a class="wa-langsung" href="https://wa.me/'+esc(nomor(x.whatsapp).replace(/^0/,'62'))+'" target="_blank" rel="noopener noreferrer" data-wa-link>'+esc(formatNomor(x.whatsapp))+'</a><button type="button" class="salin-wa" data-copy-wa="'+esc(x.whatsapp)+'" aria-label="Salin nomor WhatsApp"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>':'—')+'</span></td></tr>';}).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>';
+      $('isi').innerHTML=hasil.map((x,i)=>{return '<tr class="baris-alumni" data-edit-id="'+esc(x.id)+'" tabindex="0" title="Tekan untuk melihat detail"><td class="kolom-pilih" '+(mode?'':'hidden')+'><input type="checkbox" class="pilih-alumni" data-pilih-id="'+esc(x.id)+'" '+(selected.has(x.id)?'checked':'')+'></td><td class="kolom-nomor" '+(mode?'':'hidden')+'>'+(i+1)+'</td><td>'+(x.foto_path?'<img loading="lazy" alt="Foto '+esc(x.nama)+'" src="'+fotoUrl(x.foto_path)+'" style="width:48px;height:68px;object-fit:cover;border-radius:6px">':'—')+'</td><td class="nama-alumni">'+esc(x.nama)+'</td><td>'+esc(x.alamat)+'</td><td><span class="admin-wa-cell">'+(x.whatsapp?'<a class="wa-langsung" href="https://wa.me/'+esc(nomor(x.whatsapp).replace(/^0/,'62'))+'" target="_blank" rel="noopener noreferrer" data-wa-link>'+esc(formatNomor(x.whatsapp))+'</a><button type="button" class="salin-wa" data-copy-wa="'+esc(x.whatsapp)+'" aria-label="Salin nomor WhatsApp"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>':'—')+'</span></td></tr>';}).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>';
       $('jumlah-dipilih-alumni').textContent=selected.size+' dipilih';$('hapus-batch-alumni').disabled=!selected.size;
       $('pilih-semua-alumni').checked=hasil.length>0&&hasil.every(x=>selected.has(x.id));$('pilih-semua-alumni').indeterminate=hasil.some(x=>selected.has(x.id))&&!$('pilih-semua-alumni').checked;
     };
     const setMode=v=>{mode=v;$('kontrol-batch-alumni').hidden=!v;$('aktifkan-mode-hapus').hidden=v;document.querySelectorAll('.kolom-pilih,.kolom-nomor').forEach(x=>x.hidden=!v);if(!v){selected.clear();$('pilih-semua-alumni').checked=false;}saring();};
     $('q').oninput=saring;saring();$('aktifkan-mode-hapus').onclick=()=>setMode(true);$('batal-mode-hapus').onclick=()=>setMode(false);$('tambah-alumni').onclick=tambahAlumniAdmin;
     $('isi').addEventListener('change',e=>{const cb=e.target.closest('.pilih-alumni');if(!cb)return;if(cb.checked)selected.add(cb.dataset.pilihId);else selected.delete(cb.dataset.pilihId);saring();});
-    $('pilih-semua-alumni').onchange=()=>{const q=$('q').value.toLocaleLowerCase('id');semua.filter(x=>(String(x.nama||'').toLocaleLowerCase('id').includes(q)||String(x.alamat||'').toLocaleLowerCase('id').includes(q))&&String(x.nama||'').trim().toLocaleLowerCase('id')!=='haris mahmudi').forEach(x=>{$('pilih-semua-alumni').checked?selected.add(x.id):selected.delete(x.id);});saring();};
+    $('pilih-semua-alumni').onchange=()=>{const q=$('q').value.toLocaleLowerCase('id');semua.filter(x=>(String(x.nama||'').toLocaleLowerCase('id').includes(q)||String(x.alamat||'').toLocaleLowerCase('id').includes(q))).forEach(x=>{$('pilih-semua-alumni').checked?selected.add(x.id):selected.delete(x.id);});saring();};
     $('hapus-batch-alumni').onclick=async()=>{
-      const daftar=semua.filter(x=>selected.has(x.id)&&String(x.nama||'').trim().toLocaleLowerCase('id')!=='haris mahmudi');if(!daftar.length)return;if(!await konfirmasiHapusAlumni(daftar))return;
+      const daftar=semua.filter(x=>selected.has(x.id));if(!daftar.length)return;if(!await konfirmasiHapusAlumni(daftar))return;
       const btn=$('hapus-batch-alumni');btn.disabled=true;btn.classList.add('sedang-memuat');$('jumlah-dipilih-alumni').textContent='Menghapus '+daftar.length+' data...';
       try{const result=await hapusAlumniBatch(daftar),ids=new Set(daftar.map(x=>x.id));semua=semua.filter(x=>!ids.has(x.id));ids.forEach(id=>selected.delete(id));saring();const msg=document.createElement('p');msg.className='pesan hasil-hapus-batch';msg.textContent=result.jumlah+' data alumni dan '+result.foto+' foto profil berhasil dihapus.';$('isi').closest('.kartu').append(msg);}
       catch(err){$('jumlah-dipilih-alumni').textContent='Gagal menghapus: '+err.message;btn.disabled=false;}finally{btn.classList.remove('sedang-memuat');}
