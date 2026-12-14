@@ -23,7 +23,7 @@ const dataAlamat = (s, a = {}) => {
 };
 const barisAlamat = (s,a={}) => '<dl class="detail-data"><div class="baris-alamat"><dt>Alamat</dt><dd class="alamat-detail">'+dataAlamat(s,a).map(([label,nilai])=>'<span class="alamat-label">'+label+'</span><span class="alamat-titik">:</span><span class="alamat-isi">'+esc(nilai||'—')+'</span>').join('')+'</dd></div></dl>';
 function tampil(judul, sub, isi, lebar, adminLogout = false) {
-  const tombolBeranda = judul === 'IKSASS Sub Rayon Jelbuk' ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
+  const tombolBeranda = (adminLogout || judul === 'IKSASS Sub Rayon Jelbuk') ? '' : `<a class="home-back" href="#" aria-label="Kembali ke beranda" title="Kembali ke beranda"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></a>`;
   const tombolKeluarAdmin = adminLogout ? `<button class="admin-logout" id="keluar" type="button" aria-label="Keluar" title="Keluar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg></button>` : '';
   pageController.abort();
   pageController = new AbortController();
@@ -727,9 +727,71 @@ function pasangPengelolaLatarDashboard() {
     }
   };
 }
+function tambahAlumniAdmin() {
+  document.getElementById('tambah-alumni-dialog')?.remove();
+  const html=`<dialog id="tambah-alumni-dialog" class="editor-dialog">
+    <form id="form-tambah-alumni" class="editor-form">
+      <div class="editor-scroll">
+        <h2 class="editor-title" style="margin-top:0">Tambah Alumni</h2>
+        <label>Nama lengkap<input id="nama" name="nama" required minlength="3" maxlength="120"></label>
+        ${kalenderTanggal('tanggal_lahir','Tanggal lahir')}
+        <h3 class="editor-section-title">Alamat</h3>
+        <div class="editor-address">${combo('kabupaten','Kabupaten / Kota')}${combo('kecamatan','Kecamatan')}${combo('desa','Desa / Kelurahan')}${combo('dusun','Dusun (boleh ketik jika belum ada)')}</div>
+        <label>Nomor WhatsApp<input id="whatsapp" name="whatsapp" type="tel" inputmode="numeric" required placeholder="0800-0000-0000"></label>
+        <label>Tahun berhenti${pilihanTahun('tahun_berhenti','Tahun berhenti').replace('<label>Tahun berhenti','').replace('</label>','')}</label>
+        <h3 class="editor-section-title">Foto (opsional)</h3>
+        <label>Foto profil<input id="foto" name="foto" type="file" accept="image/*"></label>
+        <p class="pesan" id="tambah-pesan" role="status"></p>
+      </div>
+      <div class="editor-actions"><button class="btn" type="submit">Simpan alumni</button><button class="btn garis" id="batal-tambah-alumni" type="button">Batal</button></div>
+    </form>
+  </dialog>`;
+  document.body.insertAdjacentHTML('beforeend',html);
+  const dlg=$('tambah-alumni-dialog'),form=$('form-tambah-alumni');
+  dlg.showModal();
+  $('batal-tambah-alumni').onclick=()=>{dlg.close();dlg.remove();};
+  const wa=$('whatsapp');
+  wa.addEventListener('input',()=>{const d=wa.value.replace(/\\D/g,'').slice(0,15);wa.value=d.replace(/^(\\d{4})(\\d{0,4})(\\d*)$/,(_,x,y,z)=>[x,y,z].filter(Boolean).join('-'));});
+  pasangWilayah();pasangKalenderTanggal('tanggal_lahir');pasangTahun('tahun_berhenti');pasangPratinjauFoto('foto');
+  form.onsubmit=async e=>{
+    e.preventDefault();const btn=form.querySelector('[type="submit"]'),msg=$('tambah-pesan');btn.disabled=true;msg.textContent='Menyimpan data alumni...';
+    let fotoPath=null;
+    try{
+      const fd=new FormData(form),d={};
+      for(const k of ['nama','tanggal_lahir','tahun_berhenti','whatsapp'])d[k]=String(fd.get(k)||'').trim();
+      d.nama=d.nama.trim();d.whatsapp=nomor(d.whatsapp);d.tahun_berhenti=Number(d.tahun_berhenti);
+      if(d.nama.length<3)throw new Error('Nama lengkap minimal 3 karakter.');
+      if(!/^0\\d{8,14}$/.test(d.whatsapp))throw new Error('Nomor WhatsApp tidak valid.');
+      if(!d.tanggal_lahir)throw new Error('Tanggal lahir wajib diisi.');
+      if(!Number.isInteger(d.tahun_berhenti)||d.tahun_berhenti<1900||d.tahun_berhenti>2100)throw new Error('Tahun berhenti tidak valid.');
+      d.domisili_provinsi_id=$('kabupaten').dataset.provinsiId||null;
+      d.domisili_kabupaten_id=$('kabupaten').dataset.kode||null;
+      d.domisili_kecamatan_id=$('kecamatan').dataset.kode||null;
+      d.domisili_desa_id=$('desa').dataset.kode||null;
+      if(!d.domisili_kabupaten_id||!d.domisili_kecamatan_id||!d.domisili_desa_id)throw new Error('Pilih Kabupaten/Kota, Kecamatan, dan Desa dari daftar wilayah.');
+      d.domisili_dusun_id=null;d.domisili_dusun=$('dusun').value.trim()||null;
+      d.alamat=[d.domisili_dusun,$('desa').value.trim(),$('kecamatan').value.trim(),$('kabupaten').value.trim()].filter(Boolean).join(', ');
+      if(d.domisili_dusun){
+        const {data:dusunData,error:dusunErr}=await db.rpc('simpan_dusun',{p_desa_id:d.domisili_desa_id,p_nama:d.domisili_dusun});
+        if(dusunErr)throw dusunErr;wilayahCache.clear();d.domisili_dusun_id=dusunData?.[0]?.id||null;d.domisili_dusun=dusunData?.[0]?.nama||d.domisili_dusun;
+        d.alamat=[d.domisili_dusun,$('desa').value.trim(),$('kecamatan').value.trim(),$('kabupaten').value.trim()].filter(Boolean).join(', ');
+      }
+      const file=$('foto').files?.[0];d.foto_path=null;
+      if(file){if(!file.type.startsWith('image/'))throw new Error('File foto harus berupa gambar.');const blob=await siapkanFoto(file);if(!blob)throw new Error('Foto gagal diproses.');fotoPath=crypto.randomUUID()+'.jpg';const up=await db.storage.from('foto').upload(fotoPath,blob,{contentType:'image/jpeg',upsert:false});if(up.error)throw up.error;d.foto_path=fotoPath;}
+      const {error}=await db.from('alumni').insert(d);if(error)throw error;
+      dlg.close();dlg.remove();await admin();
+      const notice=document.createElement('p');notice.className='admin-toast';notice.setAttribute('role','status');notice.textContent='Data alumni berhasil ditambahkan.';app.querySelector('main')?.prepend(notice);
+    }catch(err){if(fotoPath)await db.storage.from('foto').remove([fotoPath]).catch(()=>{});msg.textContent='Gagal menyimpan: '+err.message;btn.disabled=false;}
+  };
+}
+
 function pasangNavigasiAdmin(aktif) {
-  const menu=[['#admin-dashboard','Dashboard'],['#admin-alumni','Data Alumni'],['#admin-latar','Foto Latar']];
-  app.insertAdjacentHTML('beforeend','<nav class="admin-bottom-nav" aria-label="Navigasi pengurus">'+menu.map(([href,label])=>'<a href="'+href+'" class="'+(aktif===href?'aktif':'')+'" '+(aktif===href?'aria-current="page"':'')+'><span class="nav-admin-icon">'+(href==='#admin-dashboard'?'⌂':href==='#admin-alumni'?'♙':'▧')+'</span><span>'+label+'</span></a>').join('')+'</nav>');
+  const menu=[
+    ['#admin-dashboard','Dashboard','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>'],
+    ['#admin-alumni','Data Alumni','<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20v-1.5A5.5 5.5 0 0 1 8 13h2a5.5 5.5 0 0 1 5.5 5.5V20M16 4.8a3.5 3.5 0 0 1 0 6.7M17 14h.5a4 4 0 0 1 4 4v2"/></svg>'],
+    ['#admin-latar','Foto Latar','<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>']
+  ];
+  app.insertAdjacentHTML('beforeend','<nav class="admin-bottom-nav" aria-label="Navigasi pengurus">'+menu.map(([href,label,icon])=>'<a href="'+href+'" class="'+(aktif===href?'aktif':'')+'" '+(aktif===href?'aria-current="page"':'')+'><span class="nav-admin-icon">'+icon+'</span><span>'+label+'</span></a>').join('')+'</nav>');
 }
 async function admin() {
   const routes=['#admin','#admin-dashboard','#admin-alumni','#admin-latar'];
@@ -739,7 +801,7 @@ async function admin() {
     tampil('SELAMAT DATANG','Pengurus IKSASS','<p class="login-intro">Silakan masukkan username dan kata sandi Anda.</p><form class="kartu login-form">'+input('user','Username','autocapitalize="none" autocomplete="username"')+input('sandi','Kata sandi','type="password"')+'<button class="btn">Masuk</button><p class="pesan" id="pesan" role="status"></p></form>'+kembali);
     return kirimForm(async()=>{const u=$('user').value.trim().toLowerCase();const {error}=await db.auth.signInWithPassword({email:u.includes('@')?u:u+'@alumni.invalid',password:$('sandi').value});if(error)throw new Error('username atau kata sandi salah');location.hash='#admin-dashboard';});
   }
-  const pasangKeluar=()=>{const b=$('keluar');if(b)b.onclick=async()=>{await db.auth.signOut();location.hash='#admin';};};
+  const pasangKeluar=()=>{const b=$('keluar');if(b)b.onclick=async()=>{await db.auth.signOut();location.hash='';};};
   const cek=await db.rpc('is_admin');let semua=[],error=cek.error;
   for(let i=0;!error&&cek.data;i+=1000){const r=await db.from('alumni').select('id,nama,alamat,whatsapp,foto_path').order('nama').order('id').range(i,i+999);error=r.error;semua=semua.concat(r.data||[]);if(!r.data||r.data.length<1000)break;}
   if(!routes.includes(location.hash))return;
@@ -752,17 +814,17 @@ async function admin() {
     tampil('Foto Latar Dashboard','Kelola tampilan latar halaman utama','<section class="kartu latar-admin"><h2>Foto latar dashboard</h2><p>Ganti foto beranda kapan saja. Foto disimpan di Supabase Storage.</p><div id="stage-latar-dashboard" class="stage-latar-admin"><img id="preview-latar-dashboard" class="preview-latar-admin" alt="Pratinjau foto latar dashboard" draggable="false"></div><div class="kontrol-latar-admin"><button type="button" data-bg-zoom="out" aria-label="Perkecil">−</button><button type="button" data-bg-zoom="in" aria-label="Perbesar">+</button><button type="button" id="reset-bg-zoom">Atur ulang</button></div><form id="form-latar-dashboard"><label>Pilih foto baru<input id="file-latar-dashboard" type="file" accept="image/jpeg,image/png,image/webp"></label><button class="btn" type="submit">Simpan foto latar</button><p class="pesan" id="pesan-latar-dashboard" role="status"></p></form></section>',true,true);
     pasangPengelolaLatarDashboard();
   } else {
-    tampil('Data Alumni','Total '+semua.length.toLocaleString('id-ID')+' anggota IKSASS Sub Rayon Jelbuk','<section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Tekan nama untuk melihat detail.</span></p><button type="button" class="btn mode-hapus-toggle" id="aktifkan-mode-hapus" aria-label="Aktifkan mode hapus massal" title="Aktifkan mode hapus massal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 11v5m4-5v5"/></svg></button><div id="kontrol-batch-alumni" class="aksi-batch-alumni" hidden><label class="pilih-semua-alumni"><input id="pilih-semua-alumni" type="checkbox"> Pilih semua hasil</label><span id="jumlah-dipilih-alumni" aria-live="polite">0 dipilih</span><button type="button" class="btn btn-hapus" id="hapus-batch-alumni" disabled>Hapus yang dipilih</button><button type="button" class="btn garis" id="batal-mode-hapus">Selesai</button></div><div class="geser"><table><thead><tr><th class="kolom-pilih" hidden>Pilih</th><th class="kolom-nomor" hidden>No.</th><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div><section class="ringkasan-admin ringkasan-admin-list"><div class="ringkasan-angka"><strong id="jumlah-terfilter">'+semua.length.toLocaleString('id-ID')+'</strong><span>anggota ditampilkan</span></div><div class="ringkasan-pemisah"></div><div class="ringkasan-total"><strong id="jumlah-total">'+semua.length.toLocaleString('id-ID')+'</strong><span>total anggota</span></div></section></section>',true,true);
+    tampil('Data Alumni','Pendataan anggota IKSASS Sub Rayon Jelbuk','<div class="alumni-total-top"><div><span class="alumni-total-kicker">TOTAL ANGGOTA</span><strong id="jumlah-total-atas">'+semua.length.toLocaleString('id-ID')+'</strong></div><span class="alumni-total-caption">Anggota terdata<br>IKSASS Sub Rayon Jelbuk</span></div><section class="kartu"><div class="saring"><label class="filter-nama">Nama Lengkap<input id="q" aria-label="Cari nama lengkap" placeholder="Cari nama atau alamat"></label></div><p class="petunjuk-cari"><span class="petunjuk-desktop">Isi nama lengkap untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Jumlah hasil mengikuti pencarian. Tekan nama untuk melihat detail.</span><span class="petunjuk-mobile">Cari nama untuk menyaring anggota IKSASS Sub Rayon Jelbuk. Tekan nama untuk melihat detail.</span></p><div class="admin-alumni-actions"><button type="button" class="btn mode-hapus-toggle" id="aktifkan-mode-hapus" aria-label="Aktifkan mode hapus massal" title="Aktifkan mode hapus massal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2m-11 0 1 14h12l1-14M10 11v5m4-5v5"/></svg></button><button type="button" class="btn tambah-alumni-toggle" id="tambah-alumni" aria-label="Tambah alumni" title="Tambah alumni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Tambah Alumni</span></button></div><div id="kontrol-batch-alumni" class="aksi-batch-alumni" hidden><label class="pilih-semua-alumni"><input id="pilih-semua-alumni" type="checkbox"> Pilih semua hasil</label><span id="jumlah-dipilih-alumni" aria-live="polite">0 dipilih</span><button type="button" class="btn btn-hapus" id="hapus-batch-alumni" disabled>Hapus yang dipilih</button><button type="button" class="btn garis" id="batal-mode-hapus">Selesai</button></div><div class="geser"><table><thead><tr><th class="kolom-pilih" hidden>Pilih</th><th class="kolom-nomor" hidden>No.</th><th class="kolom-foto">Foto</th><th class="kolom-nama">Nama</th><th class="kolom-alamat">Alamat</th><th class="kolom-wa">WhatsApp</th></tr></thead><tbody id="isi"></tbody></table></div><p class="alumni-filter-count"><strong id="jumlah-terfilter">'+semua.length.toLocaleString('id-ID')+'</strong> anggota ditampilkan</p></section>',true,true);
     const selected=new Set();let mode=false;
     const saring=()=>{
       const q=$('q').value.toLocaleLowerCase('id'),hasil=semua.filter(x=>(x.nama||'').toLocaleLowerCase('id').includes(q)||(x.alamat||'').toLocaleLowerCase('id').includes(q));
-      $('jumlah-terfilter').textContent=hasil.length.toLocaleString('id-ID');$('jumlah-total').textContent=semua.length.toLocaleString('id-ID');
+      $('jumlah-terfilter').textContent=hasil.length.toLocaleString('id-ID');$('jumlah-total-atas').textContent=semua.length.toLocaleString('id-ID');
       $('isi').innerHTML=hasil.map((x,i)=>{const locked=String(x.nama||'').trim().toLocaleLowerCase('id')==='haris mahmudi';return '<tr class="baris-alumni" data-edit-id="'+esc(x.id)+'" tabindex="0" title="Tekan untuk melihat detail"><td class="kolom-pilih" '+(mode?'':'hidden')+'><input type="checkbox" class="pilih-alumni" data-pilih-id="'+esc(x.id)+'" '+(selected.has(x.id)?'checked':'')+' '+(locked?'disabled title="Data ini dilindungi"':'')+'></td><td class="kolom-nomor" '+(mode?'':'hidden')+'>'+(i+1)+'</td><td>'+(x.foto_path?'<img loading="lazy" alt="Foto '+esc(x.nama)+'" src="'+fotoUrl(x.foto_path)+'" style="width:48px;height:68px;object-fit:cover;border-radius:6px">':'—')+'</td><td class="nama-alumni">'+esc(x.nama)+'</td><td>'+esc(x.alamat)+'</td><td><span class="admin-wa-cell">'+(x.whatsapp?'<a class="wa-langsung" href="https://wa.me/'+esc(nomor(x.whatsapp).replace(/^0/,'62'))+'" target="_blank" rel="noopener noreferrer" data-wa-link>'+esc(formatNomor(x.whatsapp))+'</a><button type="button" class="salin-wa" data-copy-wa="'+esc(x.whatsapp)+'" aria-label="Salin nomor WhatsApp"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>':'—')+'</span></td></tr>';}).join('')||'<tr><td colspan="6">Belum ada data.</td></tr>';
       $('jumlah-dipilih-alumni').textContent=selected.size+' dipilih';$('hapus-batch-alumni').disabled=!selected.size;
       $('pilih-semua-alumni').checked=hasil.length>0&&hasil.every(x=>selected.has(x.id));$('pilih-semua-alumni').indeterminate=hasil.some(x=>selected.has(x.id))&&!$('pilih-semua-alumni').checked;
     };
     const setMode=v=>{mode=v;$('kontrol-batch-alumni').hidden=!v;$('aktifkan-mode-hapus').hidden=v;document.querySelectorAll('.kolom-pilih,.kolom-nomor').forEach(x=>x.hidden=!v);if(!v){selected.clear();$('pilih-semua-alumni').checked=false;}saring();};
-    $('q').oninput=saring;saring();$('aktifkan-mode-hapus').onclick=()=>setMode(true);$('batal-mode-hapus').onclick=()=>setMode(false);
+    $('q').oninput=saring;saring();$('aktifkan-mode-hapus').onclick=()=>setMode(true);$('batal-mode-hapus').onclick=()=>setMode(false);$('tambah-alumni').onclick=tambahAlumniAdmin;
     $('isi').addEventListener('change',e=>{const cb=e.target.closest('.pilih-alumni');if(!cb)return;if(cb.checked)selected.add(cb.dataset.pilihId);else selected.delete(cb.dataset.pilihId);saring();});
     $('pilih-semua-alumni').onchange=()=>{const q=$('q').value.toLocaleLowerCase('id');semua.filter(x=>(String(x.nama||'').toLocaleLowerCase('id').includes(q)||String(x.alamat||'').toLocaleLowerCase('id').includes(q))&&String(x.nama||'').trim().toLocaleLowerCase('id')!=='haris mahmudi').forEach(x=>{$('pilih-semua-alumni').checked?selected.add(x.id):selected.delete(x.id);});saring();};
     $('hapus-batch-alumni').onclick=async()=>{
