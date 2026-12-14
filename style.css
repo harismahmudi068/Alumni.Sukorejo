@@ -852,3 +852,59 @@ body:has(.admin-bottom-nav) main{padding-bottom:calc(92px + env(safe-area-inset-
  .admin-menu-card{align-items:flex-start;flex-direction:column;min-height:160px}
  .admin-menu-arrow{align-self:flex-end;margin-top:auto}
 }
+
+/* Penyegaran navigasi admin: ikon outline seragam dan indikator aktif modern */
+.admin-bottom-nav{
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:7px;padding:9px max(12px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  background:rgba(255,255,255,.96);border-top:1px solid #e4ebe6;
+  box-shadow:0 -8px 26px rgba(15,55,38,.09);backdrop-filter:blur(18px);
+}
+.admin-bottom-nav a{
+  position:relative;min-height:65px;gap:5px;border-radius:16px;
+  font-size:11px;font-weight:750;letter-spacing:.05px;
+  transition:background .18s ease,color .18s ease,transform .18s ease;
+}
+.admin-bottom-nav a:active{transform:scale(.96)}
+.admin-bottom-nav a.aktif{background:linear-gradient(145deg,#eaf5ee,#e2f1e8);color:#07583b}
+.admin-bottom-nav a.aktif:before{
+  content:"";position:absolute;top:0;left:35%;right:35%;height:3px;border-radius:0 0 5px 5px;background:#cba64a
+}
+.nav-admin-icon{display:grid;place-items:center;width:28px;height:28px;font-size:0}
+.nav-admin-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+.admin-bottom-nav a.aktif .nav-admin-icon svg{stroke-width:2.15}
+.alumni-total-top{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin:16px 19px 13px;padding:15px 18px;border:1px solid #dce9e0;border-radius:17px;
+  background:linear-gradient(115deg,#fff 0%,#f0f7f2 100%);box-shadow:0 5px 17px rgba(16,68,45,.055);
+  color:#164c36
+}
+.alumni-total-top>div{display:flex;flex-direction:column;gap:2px}
+.alumni-total-kicker{font-size:9px;font-weight:850;letter-spacing:1.15px;color:#778a7e}
+.alumni-total-top strong{font-size:30px;line-height:1.08;font-weight:850;color:#0b593c;font-variant-numeric:tabular-nums}
+.alumni-total-caption{font-size:11px;line-height:1.45;text-align:right;color:#65796d}
+.admin-alumni-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin:5px 0 14px}
+.mode-hapus-toggle{
+  flex:0 0 43px;width:43px;height:43px;min-height:43px;margin:0;padding:0;
+  border-radius:12px;background:#f0f6f2;border:1px solid #d8e5dc;color:#14553c;
+  box-shadow:none
+}
+.mode-hapus-toggle svg{width:19px;height:19px}
+.tambah-alumni-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  min-height:43px;padding:0 14px;border-radius:12px;border:1px solid #0b6344;
+  background:linear-gradient(135deg,#0b6848,#084b35);color:#fff;
+  box-shadow:0 4px 11px rgba(7,83,56,.16);font-size:12px;font-weight:800
+}
+.tambah-alumni-toggle svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round}
+.alumni-filter-count{margin:12px 2px 0;text-align:right;color:#849188;font-size:11px}
+.alumni-filter-count strong{color:#1b6044;font-size:13px;font-variant-numeric:tabular-nums}
+.admin-toast{margin:0 0 12px;padding:11px 14px;border-radius:12px;background:#eaf5ee;color:#14583c;font-size:13px;font-weight:700}
+#tambah-alumni-dialog{width:min(92vw,540px);max-height:88dvh}
+#form-tambah-alumni .editor-scroll{max-height:calc(88dvh - 90px);overflow:auto}
+#form-tambah-alumni .editor-actions{position:sticky;bottom:0;background:#fff;padding-top:10px}
+@media(max-width:420px){
+  .alumni-total-top{margin:13px 13px 11px;padding:13px 15px}
+  .tambah-alumni-toggle{padding:0 11px;font-size:11px}
+  .admin-alumni-actions{gap:7px}
+}
