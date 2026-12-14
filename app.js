@@ -794,6 +794,6 @@ app.addEventListener('click', e => {
   }, 650);
 });
 
-const rute = () => ({ '#cari': cari, '#daftar': daftar, '#admin': admin }[location.hash] || beranda)();
+const rute = () => ({ '#cari': cari, '#daftar': daftar, '#admin': admin, '#admin-dashboard': admin, '#admin-alumni': admin, '#admin-latar': admin }[location.hash] || beranda)();
 addEventListener('hashchange', rute);
 rute();
